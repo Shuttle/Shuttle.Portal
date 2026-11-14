@@ -106,10 +106,12 @@ export type EventEnvelope = {
 export type EventStore = {
   name: string;
   hasAccess: boolean;
+  projectionTables: string[];
 };
 
 export type EventStoreResponse<T> = {
   items: T[];
+  exception?: string | null;
 };
 
 export type EventSpecification = {
@@ -117,6 +119,19 @@ export type EventSpecification = {
   eventTypes?: string[];
   maximumRows?: number;
   sequenceNumberStart?: number;
+};
+
+export type Rebuild = {
+  sequenceNumberFromInclusive?: number | null;
+  projectionTables: string[];
+  projectionNames: string[];
+};
+
+export type RebuildResult = {
+  eventsRemoved: number;
+  idKeysRemoved: number;
+  projectionTableRowsRemoved: Record<string, number>;
+  projectionsReset: number;
 };
 
 export type EventType = {
@@ -168,6 +183,7 @@ export type IdentifierAvailability = {
 };
 
 export type Identity = {
+  alternateNames?: string[];
   dateActivated?: Date | null;
   dateRegistered: Date;
   description?: string;
@@ -178,6 +194,7 @@ export type Identity = {
   roles: IdentityRole[] | undefined;
   tenants: IdentityTenant[] | undefined;
   tab?: string;
+  roleTenantFilter?: string;
 };
 
 export type IdentityRole = {
@@ -190,6 +207,7 @@ export type IdentityRole = {
 export type IdentitySpecification = {
   ids: string[];
   nameMatch: string;
+  shouldIncludeAlternateNames: boolean;
   shouldIncludePermissions: boolean;
   shouldIncludeRoles: boolean;
   shouldIncludeTenants: boolean;

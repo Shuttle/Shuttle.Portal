@@ -64,6 +64,14 @@ const routes: Array<RouteRecordRaw> = [
         },
       },
       {
+        path: "/identities/:id/names",
+        name: "identity-names",
+        component: () => import("../views/Access/IdentityNames.vue"),
+        meta: {
+          permission: Permissions.Identities.Manage,
+        },
+      },
+      {
         path: "/identities/:id/roles",
         name: "identity-roles",
         component: () => import("../views/Access/IdentityRoles.vue"),

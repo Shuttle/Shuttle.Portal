@@ -60,4 +60,12 @@ export default defineConfig({
   server: {
     port: 3005,
   },
+  optimizeDeps: {
+    // vuetify's auto-import only introduces these components' imports when the SFC that uses them is
+    // transformed, which for OAuth.vue and ProcessContinuation.vue only happens on a hard, external
+    // redirect (no in-app navigation visits them first). Vite's dependency scanner otherwise never
+    // discovers them up front, so the first real visit hits an unrecoverable "Outdated Optimize Dep"
+    // reload loop instead of the page loading. Forcing them into the initial pre-bundle avoids that.
+    include: ["vuetify/components/VProgressCircular"],
+  },
 });

@@ -62,12 +62,27 @@
       <template v-slot:header.action="">
         <s-strip class="my-2">
           <v-btn
+            :icon="mdiDatabaseRefreshOutline"
+            size="x-small"
+            v-tooltip="t('rebuild')"
+            @click.stop="openRebuild()"
+          ></v-btn>
+          <v-btn
             v-if="selected.length"
             :icon="mdiTrashCanOutline"
             size="x-small"
             @click.stop="remove()"
           ></v-btn>
         </s-strip>
+      </template>
+      <template v-slot:item.action="{ item }">
+        <v-btn
+          :icon="mdiDeleteSweepOutline"
+          size="x-small"
+          variant="text"
+          v-tooltip="t('rebuild-from-event')"
+          @click.stop="openRebuild(item.primitiveEvent.sequenceNumber)"
+        ></v-btn>
       </template>
       <template v-slot:item.primitiveEvent.id="{ item }">
         <span
@@ -95,11 +110,71 @@
       </template>
     </v-data-table>
   </v-card>
+  <v-dialog v-model="rebuildVisible" max-width="640">
+    <v-card>
+      <s-form :submit="rebuild" class="p-4">
+        <s-title
+          :title="$t('rebuild')"
+          type="borderless"
+          :close-click="() => (rebuildVisible = false)"
+        ></s-title>
+        <v-alert class="mb-4" variant="tonal" type="warning" density="compact">
+          {{ t("_messages.rebuild-warning") }}
+        </v-alert>
+        <s-number-input
+          v-model="rebuildState.sequenceNumberFromInclusive"
+          :label="t('remove-events-from-sequence-number')"
+          :min="1"
+          control-variant="hidden"
+          clearable
+          class="mb-2"
+        ></s-number-input>
+        <v-autocomplete
+          v-model="rebuildState.projectionNames"
+          :label="t('reset-projections')"
+          :items="projectionNames"
+          multiple
+          chips
+          closable-chips
+          clearable
+          class="mb-2"
+        ></v-autocomplete>
+        <v-autocomplete
+          v-if="projectionTables.length"
+          v-model="rebuildState.projectionTables"
+          :label="t('projection-tables')"
+          :items="projectionTables"
+          multiple
+          chips
+          closable-chips
+          clearable
+          class="mb-2"
+        ></v-autocomplete>
+        <div v-else class="mb-4 text-medium-emphasis">
+          {{ t("_messages.no-projection-tables") }}
+        </div>
+        <s-strip reverse>
+          <v-btn
+            type="submit"
+            color="error"
+            variant="flat"
+            :disabled="busy || !canRebuild"
+            >{{ $t("rebuild") }}</v-btn
+          >
+          <v-btn variant="flat" @click="rebuildVisible = false">{{
+            $t("cancel")
+          }}</v-btn>
+        </s-strip>
+      </s-form>
+    </v-card>
+  </v-dialog>
 </template>
 
 <script setup lang="ts">
 import {
   mdiCounter,
+  mdiDatabaseRefreshOutline,
+  mdiDeleteSweepOutline,
   mdiIdentifier,
   mdiShapeOutline,
   mdiTrashCanOutline,
@@ -113,11 +188,15 @@ import type {
   EventStoreResponse,
   EventType,
   EventSpecification,
+  Projection,
+  Rebuild,
+  RebuildResult,
 } from "@/portal";
 import { useFilterBar, type FilterDefinition } from "@/composables/useFilterBar";
 import { useFindInResults } from "@/composables/useFindInResults";
 import { useConfirmationStore } from "@/stores/confirmation";
 import { useRecallStore } from "@/stores/recall";
+import { useSnackbarStore } from "@/stores/snackbar";
 
 const confirmationStore = useConfirmationStore();
 const recallStore = useRecallStore();
@@ -356,22 +435,115 @@ const remove = async () => {
 
   busy.value = true;
 
-  eventTypes.value = [];
-
   try {
-    const { data } = await recallApi.post("/events/delete", {
+    await recallApi.post("/events/delete", {
       sequenceNumbers:
         selected.value?.map(
           (item: Event) => item.primitiveEvent?.sequenceNumber,
         ) ?? [],
     });
 
-    eventTypes.value = data.items;
+    selected.value = [];
   } finally {
     busy.value = false;
   }
 
   await refreshEvents();
+  await refreshEventTypes();
+};
+
+const rebuildVisible = ref(false);
+const projectionNames: Ref<string[]> = ref([]);
+
+const projectionTables = computed(
+  () => recallStore.selected?.projectionTables ?? [],
+);
+
+const rebuildState = reactive<Rebuild>({
+  sequenceNumberFromInclusive: undefined,
+  projectionNames: [],
+  projectionTables: [],
+});
+
+const canRebuild = computed(
+  () =>
+    !!rebuildState.sequenceNumberFromInclusive ||
+    rebuildState.projectionNames.length > 0 ||
+    rebuildState.projectionTables.length > 0,
+);
+
+const openRebuild = async (sequenceNumber?: number) => {
+  busy.value = true;
+
+  try {
+    const { data } = await recallApi.post<EventStoreResponse<Projection>>(
+      "/projections/search",
+      { nameMatch: "" },
+    );
+
+    projectionNames.value = data.items.map((item) => item.name);
+  } finally {
+    busy.value = false;
+  }
+
+  // A full rebuild is the default: every projection is reset and every projection table is cleared.
+  rebuildState.sequenceNumberFromInclusive = sequenceNumber;
+  rebuildState.projectionNames = [...projectionNames.value];
+  rebuildState.projectionTables = [...projectionTables.value];
+
+  rebuildVisible.value = true;
+};
+
+const rebuild = async () => {
+  if (
+    !canRebuild.value ||
+    !(await confirmationStore.show({ messageKey: "_confirmation.rebuild" }))
+      .confirmed
+  ) {
+    return;
+  }
+
+  busy.value = true;
+
+  try {
+    const { data } = await recallApi.post<EventStoreResponse<RebuildResult>>(
+      "/events/rebuild",
+      {
+        ...rebuildState,
+        sequenceNumberFromInclusive:
+          rebuildState.sequenceNumberFromInclusive || undefined,
+      },
+    );
+
+    if (data.exception) {
+      useSnackbarStore().add({ message: data.exception, type: "error" });
+      return;
+    }
+
+    const result = data.items[0];
+
+    if (result) {
+      useSnackbarStore().open(
+        t("_messages.rebuild-completed", {
+          eventsRemoved: result.eventsRemoved,
+          rowsRemoved: Object.values(result.projectionTableRowsRemoved).reduce(
+            (total, count) => total + count,
+            0,
+          ),
+          projectionsReset: result.projectionsReset,
+        }),
+        10000,
+      );
+    }
+
+    rebuildVisible.value = false;
+    selected.value = [];
+  } finally {
+    busy.value = false;
+  }
+
+  await refreshEvents();
+  await refreshEventTypes();
 };
 
 watch(

@@ -1,7 +1,7 @@
 <template>
   <div class="flex items-center justify-center min-h-[calc(100vh-96px)] px-4 py-8">
     <v-card class="w-full max-w-md" rounded="xl" elevation="8">
-      <div class="h-1 bg-gradient-to-r from-orange-400 via-orange-500 to-orange-600"></div>
+      <div class="h-1 bg-linear-to-r from-orange-400 via-orange-500 to-orange-600"></div>
       <v-card-item class="pt-8 px-8 text-center">
         <div class="flex justify-center mb-4">
           <v-avatar color="primary" variant="tonal" size="64">
@@ -15,11 +15,13 @@
         <s-form v-if="configuration.isAccessPasswordAuthenticationAllowed()" :submit="signIn" class="p-0!">
           <div class="flex flex-col gap-3">
             <s-text-field :prepend-inner-icon="`svg:${mdiAccountOutline}`" v-model="state.identityName"
-              :label="$t('identity-name')" variant="outlined" rounded="lg" autocomplete="username" autofocus
+              :label="$t('identity-name')" variant="outlined" rounded="lg" autocomplete="off"
+              :readonly="identityNameReadonly" @focus="identityNameReadonly = false"
               :error-messages="validation.message('identityName')">
             </s-text-field>
             <s-text-field :prepend-inner-icon="`svg:${mdiLockOutline}`" v-model="state.password" :label="$t('password')"
-              variant="outlined" rounded="lg" autocomplete="current-password" :type="passwordVisible ? 'text' : 'password'"
+              variant="outlined" rounded="lg" autocomplete="off" :readonly="passwordReadonly"
+              @focus="passwordReadonly = false" :type="passwordVisible ? 'text' : 'password'"
               :error-messages="validation.message('password')">
               <template v-slot:append-inner>
                 <v-btn :icon="`svg:${passwordVisible ? mdiEyeOutline : mdiEyeOffOutline}`" variant="text" size="small"
@@ -28,8 +30,8 @@
               </template>
             </s-text-field>
           </div>
-          <s-btn-alert type="submit" color="primary" size="large" rounded="lg" block class="mt-4"
-            :disabled="busy" :loading="signingIn" :validation="validation">{{ $t("sign-in") }}</s-btn-alert>
+          <s-btn-alert type="submit" color="primary" size="large" rounded="lg" block class="mt-4" :disabled="busy"
+            :loading="signingIn" :validation="validation">{{ $t("sign-in") }}</s-btn-alert>
         </s-form>
         <template v-if="oauthProviders.length > 0">
           <div v-if="configuration.isAccessPasswordAuthenticationAllowed()" class="flex items-center gap-3 my-6">
@@ -85,6 +87,12 @@ const drawerStore = useDrawerStore();
 const sessionStore = useSessionStore();
 
 const busy = ref(false);
+
+// Kept `readonly` until focused so Chrome's saved-credential autofill-on-load (which otherwise
+// ignores `autocomplete="off"`) skips these fields; typing is enabled again as soon as the user
+// focuses the field.
+const identityNameReadonly = ref(true);
+const passwordReadonly = ref(true);
 const signingIn = ref(false);
 const authenticatingProvider = ref<string>();
 const oauthProviders = ref<OAuthProvider[]>([]);
