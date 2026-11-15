@@ -39,7 +39,8 @@
   <v-navigation-drawer v-model="drawerStore.showProfileDrawer" location="right" temporary>
     <v-list>
       <v-list-item :prepend-icon="mdiAccountCircleOutline" @click.prevent="viewProfile"
-        :title="sessionStore.identityName ?? t('(unknown)')"></v-list-item>
+        :title="sessionStore.identityName ?? t('(unknown)')"
+        :subtitle="sessionStore.alternateSignInName ?? undefined"></v-list-item>
       <v-divider></v-divider>
       <v-list-item v-if="sessionStore.tenant" :prepend-icon="mdiSwapHorizontal" @click.prevent="selectTenant"
         :title="sessionStore.tenant.name ?? t('(unknown)')"></v-list-item>

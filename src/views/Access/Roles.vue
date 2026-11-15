@@ -2,27 +2,23 @@
   <v-card flat>
     <v-card-title class="sv-card-title">
       <s-title :title="$t('roles')" />
-      <s-strip>
-        <v-btn :icon="mdiRefresh" size="x-small" @click="refresh"></v-btn>
-        <s-text-field
-          v-model="search"
-          density="compact"
-          :label="$t('search')"
-          :prepend-inner-icon="mdiMagnify"
-          variant="solo-filled"
-          flat
-          hide-details
-          single-line
-        ></s-text-field>
-      </s-strip>
     </v-card-title>
     <v-divider></v-divider>
+    <s-filter-bar :bar="filterBar" :describe="describeFilter" @refresh="refresh">
+      <template v-slot:editor="{ filter }">
+        <div v-if="filter.key === 'name'" class="p-3">
+          <s-text-field v-model="specification.nameMatch" :label="t('role-name')" density="compact"
+            variant="solo-filled" flat hide-details clearable autofocus></s-text-field>
+        </div>
+      </template>
+    </s-filter-bar>
+    <v-divider></v-divider>
+    <s-find-in-results v-model="search" :count="displayedItems.length" :total="items.length" />
     <s-data-table
-      :items="items"
+      :items="displayedItems"
       :headers="headers"
       :mobile="null"
       mobile-breakpoint="md"
-      v-model:search="search"
       :loading="busy"
       show-expand
       v-model:expanded="expanded"
@@ -30,6 +26,12 @@
       show-select
       v-model="selected"
     >
+      <template v-slot:no-data>
+        <div class="p-4 text-center">
+          <div>{{ t("table-empty") }}</div>
+          <s-clear-filters v-if="filterBar.hasNonDefaultFilters" class="mt-2" :bar="filterBar" />
+        </div>
+      </template>
       <template v-slot:header.action="">
         <s-strip v-if="sessionStore.hasPermission(Permissions.Roles.Manage)">
           <s-btn-add @click="add"></s-btn-add>
@@ -101,22 +103,24 @@
 
 <script setup lang="ts">
 import { accessApi } from "@/api";
-import { onMounted, ref } from "vue";
+import { onMounted, reactive, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import {
   mdiDelete,
   mdiDownload,
-  mdiMagnify,
-  mdiRefresh,
+  mdiFormTextbox,
   mdiUpload,
   mdiShield,
   mdiAccount,
 } from "@mdi/js";
+import { useDebounceFn } from "@vueuse/core";
 import { useRouter } from "vue-router";
 import { useConfirmationStore } from "@/stores/confirmation";
 import { useSecureTableHeaders } from "@/composables/useSecureTableHeaders";
+import { useFilterBar, type FilterDefinition } from "@/composables/useFilterBar";
+import { useFindInResults } from "@/composables/useFindInResults";
 import Permissions from "@/permissions";
-import type { Permission, Role } from "@/portal";
+import type { Permission, Role, RoleSpecification } from "@/portal";
 import { useSessionStore } from "@/stores/session";
 import { usePermissionStatuses } from "@/composables/useData";
 import { useDrawerStore } from "@/stores/drawer";
@@ -130,10 +134,30 @@ const router = useRouter();
 
 const busy: Ref<boolean> = ref(false);
 const items: Ref<Role[]> = ref([]);
-const search: Ref<string> = ref("");
 const expanded: Ref<string[]> = ref([]);
 const selected: Ref<string[]> = ref([]);
 const permissionStatuses = usePermissionStatuses();
+
+const specification = reactive<RoleSpecification>({
+  nameMatch: "",
+  shouldIncludePermissions: true,
+});
+
+type FilterKey = "name";
+
+const filterBar = useFilterBar<FilterKey>({
+  definitions: [{ key: "name", title: t("role-name"), icon: mdiFormTextbox }],
+  hasValue: () => !!specification.nameMatch,
+  clear: () => {
+    specification.nameMatch = "";
+  },
+});
+
+const describeFilter = (filter: FilterDefinition<FilterKey>) => {
+  return specification.nameMatch
+    ? `${filter.title}: ${specification.nameMatch}`
+    : filter.title;
+};
 
 const headers = useSecureTableHeaders([
   {
@@ -198,21 +222,40 @@ const getSelectedTab = (id: string) => {
   return items.value.find((item) => item.id === id)?.tab || "permissions";
 };
 
+const { search, displayedItems } = useFindInResults(items, headers);
+
+let latestRequest = 0;
+
 const refresh = async () => {
+  const request = ++latestRequest;
+
   busy.value = true;
 
   try {
-    const { data } = await accessApi.post<Role[]>("v1/roles/search", {
-      shouldIncludePermissions: true,
-    });
+    const { data } = await accessApi.post<Role[]>(
+      "v1/roles/search",
+      specification,
+    );
+
+    // Filters are applied as they change, so a slower, earlier response should not replace a later one.
+    if (request !== latestRequest) {
+      return;
+    }
+
     data.forEach((item: Role) => {
       item.tab = getSelectedTab(item.id);
     });
     items.value = data;
   } finally {
-    busy.value = false;
+    if (request === latestRequest) {
+      busy.value = false;
+    }
   }
 };
+
+const refreshDebounced = useDebounceFn(refresh, 400);
+
+watch(specification, refreshDebounced, { deep: true });
 
 const remove = async (item: Role) => {
   if (

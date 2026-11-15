@@ -1,17 +1,27 @@
 <template>
   <div>
-    <div class="flex flex-col sm:flex-row items-stretch gap-2 p-2">
+    <div class="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-5 gap-2 p-2">
       <div v-for="item in items" :key="item.route"
-        class="group flex flex-col items-center justify-center border border-solid rounded-lg p-2 w-full"
+        class="group flex flex-row items-center gap-3 border border-solid rounded-lg p-3"
         :class="canNavigate(item) ? 'cursor-pointer hover:bg-[rgb(var(--v-theme-primary--hover))] active:bg-[rgb(var(--v-theme-primary--active))]' : ''"
         @click="canNavigate(item) && click(item)">
-        <v-icon :icon="item.svg"
-          class="text-[rgb(var(--v-theme-primary--hover))]"
-          :class="canNavigate(item) ? 'group-hover:text-[rgb(var(--v-theme-secondary--hover))]' : ''"></v-icon>
-        <div class="text-2xl font-bold" :class="canNavigate(item) ? 'group-hover:text-[rgb(var(--v-theme-primary-text--hover))]' : ''">
-          {{ item.title }}
+        <div
+          class="flex items-center justify-center shrink-0 w-10 h-10 rounded-lg bg-[rgba(var(--v-theme-primary--hover),0.15)]"
+          :class="canNavigate(item) ? 'group-hover:bg-transparent' : ''">
+          <v-icon :icon="item.svg"
+            class="text-[rgb(var(--v-theme-primary--hover))]"
+            :class="canNavigate(item) ? 'group-hover:text-[rgb(var(--v-theme-secondary--hover))]' : ''"></v-icon>
         </div>
-        <div class="text-xl font-semibold">{{ item.value }}</div>
+        <div class="flex flex-col min-w-0">
+          <div class="text-2xl font-bold leading-tight"
+            :class="canNavigate(item) ? 'group-hover:text-[rgb(var(--v-theme-primary-text--hover))]' : ''">
+            {{ item.value }}
+          </div>
+          <div class="text-sm opacity-70 truncate"
+            :class="canNavigate(item) ? 'group-hover:text-[rgb(var(--v-theme-primary-text--hover))] group-hover:opacity-100' : ''">
+            {{ item.title }}
+          </div>
+        </div>
       </div>
     </div>
   </div>

@@ -14,6 +14,7 @@ import type {
 export const useSessionStore = defineStore("session", () => {
   const isInitialized = ref(false);
   const identityName = ref<string | null>();
+  const signInName = ref<string | null>();
   const token = ref<string | null>();
   const tenantId = ref<string | null>();
   const sessionPermissions = ref<SessionPermission[]>([]);
@@ -68,6 +69,7 @@ export const useSessionStore = defineStore("session", () => {
     }
 
     identityName.value = sessionResponse.session.identityName;
+    signInName.value = sessionResponse.session.signInName || null;
     tenants.value = sessionResponse.tenants;
 
     if (tenants.value.length == 1) {
@@ -133,6 +135,7 @@ export const useSessionStore = defineStore("session", () => {
 
   const signOut = () => {
     identityName.value = undefined;
+    signInName.value = undefined;
     token.value = undefined;
     tenantId.value = undefined;
 
@@ -246,6 +249,17 @@ export const useSessionStore = defineStore("session", () => {
     return tenants.value.find((t) => t.id === id)?.name ?? null;
   };
 
+  // The alternate name used to sign in, if any; null when the primary identity name was used.
+  const alternateSignInName = computed(() => {
+    if (!signInName.value || !identityName.value) {
+      return null;
+    }
+
+    return signInName.value.toLowerCase() === identityName.value.toLowerCase()
+      ? null
+      : signInName.value;
+  });
+
   const tenant = computed(() => {
     return tenants.value.find((t) => t.id === tenantId.value) ?? null;
   });
@@ -254,6 +268,8 @@ export const useSessionStore = defineStore("session", () => {
     isAuthenticated,
     isInitialized,
     identityName,
+    signInName,
+    alternateSignInName,
     token,
     tenant,
     tenantId,

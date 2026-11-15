@@ -2,31 +2,33 @@
   <v-card flat>
     <v-card-title class="sv-card-title">
       <s-title :title="$t('permissions')" />
-      <s-strip>
-        <v-btn :icon="mdiRefresh" size="x-small" @click="refresh"></v-btn>
-        <s-text-field
-          v-model="search"
-          density="compact"
-          :label="$t('search')"
-          :prepend-inner-icon="mdiMagnify"
-          variant="solo-filled"
-          flat
-          hide-details
-          single-line
-        ></s-text-field>
-      </s-strip>
     </v-card-title>
     <v-divider></v-divider>
+    <s-filter-bar :bar="filterBar" :describe="describeFilter" @refresh="refresh">
+      <template v-slot:editor="{ filter }">
+        <div v-if="filter.key === 'name'" class="p-3">
+          <s-text-field v-model="specification.nameMatch" :label="t('name')" density="compact"
+            variant="solo-filled" flat hide-details clearable autofocus></s-text-field>
+        </div>
+      </template>
+    </s-filter-bar>
+    <v-divider></v-divider>
+    <s-find-in-results v-model="search" :count="displayedItems.length" :total="items.length" />
     <s-data-table
-      :items="items"
+      :items="displayedItems"
       :headers="headers"
       :mobile="null"
       mobile-breakpoint="md"
-      v-model:search="search"
       :loading="busy"
       :show-select="sessionStore.hasPermission(Permissions.Permissions.Manage)"
       v-model="selected"
     >
+      <template v-slot:no-data>
+        <div class="p-4 text-center">
+          <div>{{ t("table-empty") }}</div>
+          <s-clear-filters v-if="filterBar.hasNonDefaultFilters" class="mt-2" :bar="filterBar" />
+        </div>
+      </template>
       <template v-slot:header.action="">
         <div
           class="flex flex-row items-center gap-2"
@@ -66,7 +68,8 @@
       </template>
       <template v-slot:item.name="{ item }">
         <div class="flex items-center">
-          <div class="grow">{{ item.name }}</div>
+          <span class="grow cursor-pointer" v-tooltip="t('filter-by-value', { value: item.name })"
+            @click.stop="specification.nameMatch = item.name">{{ item.name }}</span>
           <s-btn-edit
             v-if="sessionStore.hasPermission(Permissions.Permissions.Manage)"
             @click.stop="rename(item)"
@@ -91,19 +94,16 @@
 
 <script setup lang="ts">
 import { accessApi } from "@/api";
-import { computed, onMounted, ref } from "vue";
+import { computed, onMounted, reactive, ref } from "vue";
 import { useI18n } from "vue-i18n";
-import {
-  mdiMagnify,
-  mdiTimerSand,
-  mdiRefresh,
-  mdiDownload,
-  mdiUpload,
-} from "@mdi/js";
+import { mdiTimerSand, mdiDownload, mdiUpload, mdiFormTextbox } from "@mdi/js";
+import { useDebounceFn } from "@vueuse/core";
 import { useRouter } from "vue-router";
 import { useSecureTableHeaders } from "@/composables/useSecureTableHeaders";
+import { useFilterBar, type FilterDefinition } from "@/composables/useFilterBar";
+import { useFindInResults } from "@/composables/useFindInResults";
 import Permissions from "@/permissions";
-import type { Permission } from "@/portal";
+import type { Permission, PermissionSpecification } from "@/portal";
 import { useSessionStore } from "@/stores/session";
 import { usePermissionStatuses } from "@/composables/useData";
 import { useDrawerStore } from "@/stores/drawer";
@@ -114,7 +114,6 @@ const router = useRouter();
 const drawerStore = useDrawerStore();
 
 const busy: Ref<boolean> = ref(false);
-const search: Ref<string> = ref("");
 const selected: Ref<string[]> = ref([]);
 let timeoutId: ReturnType<typeof setTimeout> | undefined;
 
@@ -123,6 +122,24 @@ type PermissionItem = Permission & {
 };
 
 const statuses = usePermissionStatuses();
+
+const specification = reactive<PermissionSpecification>({ nameMatch: "" });
+
+type FilterKey = "name";
+
+const filterBar = useFilterBar<FilterKey>({
+  definitions: [{ key: "name", title: t("name"), icon: mdiFormTextbox }],
+  hasValue: () => !!specification.nameMatch,
+  clear: () => {
+    specification.nameMatch = "";
+  },
+});
+
+const describeFilter = (filter: FilterDefinition<FilterKey>) => {
+  return specification.nameMatch
+    ? `${filter.title}: ${specification.nameMatch}`
+    : filter.title;
+};
 
 const headers = useSecureTableHeaders([
   {
@@ -199,17 +216,37 @@ const getWorkingPermissions = async () => {
   }
 };
 
+const { search, displayedItems } = useFindInResults(items, headers);
+
+let latestRequest = 0;
+
 const refresh = async () => {
+  const request = ++latestRequest;
+
   busy.value = true;
 
   try {
-    const response = await accessApi.post("v1/permissions/search", {});
+    const response = await accessApi.post(
+      "v1/permissions/search",
+      specification,
+    );
+
+    // Filters are applied as they change, so a slower, earlier response should not replace a later one.
+    if (request !== latestRequest) {
+      return;
+    }
 
     items.value = response?.data;
   } finally {
-    busy.value = false;
+    if (request === latestRequest) {
+      busy.value = false;
+    }
   }
 };
+
+const refreshDebounced = useDebounceFn(refresh, 400);
+
+watch(specification, refreshDebounced, { deep: true });
 
 const setStatus = async (permission: PermissionItem) => {
   permission.working = true;

@@ -238,6 +238,11 @@ export type Permission = {
   status: number;
 };
 
+export type PermissionSpecification = {
+  ids?: string[];
+  nameMatch?: string;
+};
+
 export type SelectItem = {
   value: string;
   title: string;
@@ -260,6 +265,12 @@ export type RoleIdentity = {
   id: string;
   name: string;
   description?: string;
+};
+
+export type RoleSpecification = {
+  nameMatch?: string;
+  shouldIncludePermissions?: boolean;
+  tenantIds?: string[];
 };
 
 export type RegisterIdentity = {
@@ -290,12 +301,14 @@ export type Session = {
   id: string;
   identityId: string;
   identityName: string;
+  signInName?: string;
   identityDescription: string;
   permissions: SessionPermission[];
   tokens: SessionToken[];
   expiryDate?: Date;
   dateRegistered?: Date;
   tab?: string;
+  permissionTenantFilter?: string;
 };
 
 export type SessionPermission = {
@@ -310,6 +323,14 @@ export type SessionToken = {
   application: string;
   expiryDate: Date;
   dateRegistered: Date;
+};
+
+export type SessionSpecification = {
+  application?: string;
+  identityId?: string;
+  identityName?: string;
+  identityNameMatch?: string;
+  ids?: string[];
 };
 
 export type SessionResponse = {
@@ -397,6 +418,11 @@ export type Tenant = {
   name: string;
   status?: number;
   administratorIdentityName?: string;
+};
+
+export type TenantSpecification = {
+  name?: string;
+  nameMatch?: string;
 };
 
 export type WorkflowProcess = {

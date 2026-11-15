@@ -2,16 +2,27 @@
   <v-card flat>
     <v-card-title class="sv-card-title">
       <s-title :title="$t('identities')" />
-      <s-strip>
-        <v-btn :icon="mdiRefresh" size="x-small" @click="refresh"></v-btn>
-        <s-text-field v-model="search" density="compact" :label="$t('search')" :prepend-inner-icon="mdiMagnify"
-          variant="solo-filled" flat hide-details single-line></s-text-field>
-      </s-strip>
     </v-card-title>
     <v-divider></v-divider>
-    <s-data-table :items="items" :headers="headers" :mobile="null" mobile-breakpoint="md" v-model:search="search"
+    <s-filter-bar :bar="filterBar" :describe="describeFilter" @refresh="refresh">
+      <template v-slot:editor="{ filter }">
+        <div v-if="filter.key === 'name'" class="p-3">
+          <s-text-field v-model="specification.nameMatch" :label="t('name')" density="compact"
+            variant="solo-filled" flat hide-details clearable autofocus></s-text-field>
+        </div>
+      </template>
+    </s-filter-bar>
+    <v-divider></v-divider>
+    <s-find-in-results v-model="search" :count="displayedItems.length" :total="items.length" />
+    <s-data-table :items="displayedItems" :headers="headers" :mobile="null" mobile-breakpoint="md"
       :loading="busy" show-expand v-model:expanded="expanded" item-value="name" expand-on-click
       :sort-by="[{ key: 'name', order: 'asc' }]" :row-props="rowProps">
+      <template v-slot:no-data>
+        <div class="p-4 text-center">
+          <div>{{ t("table-empty") }}</div>
+          <s-clear-filters v-if="filterBar.hasNonDefaultFilters" class="mt-2" :bar="filterBar" />
+        </div>
+      </template>
       <template v-slot:header.action="">
         <s-btn-add :permission="Permissions.Identities.Manage" @click="add"></s-btn-add>
       </template>
@@ -74,7 +85,8 @@
                     <v-select v-model="item.roleTenantFilter" :items="tenantFilterOptions(item)" :label="$t('tenant')"
                       density="compact" variant="solo-filled" flat hide-details clearable></v-select>
                   </div>
-                  <s-data-table :items="roleItems(item)" :headers="roleHeaders">
+                  <s-data-table :items="roleItems(item)" :headers="roleHeaders"
+                    :sort-by="[{ key: 'tenantName', order: 'asc' }, { key: 'name', order: 'asc' }]">
                   </s-data-table>
                 </v-tabs-window-item>
                 <v-tabs-window-item value="tenants">
@@ -104,24 +116,26 @@
 
 <script setup lang="ts">
 import { accessApi } from "@/api";
-import { onMounted, ref } from "vue";
+import { onMounted, reactive, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import {
-  mdiMagnify,
   mdiDelete,
-  mdiRefresh,
   mdiAccountGroupOutline,
   mdiContentCopy,
+  mdiFormTextbox,
   mdiKey,
   mdiDomain,
   mdiTagMultipleOutline,
 } from "@mdi/js";
+import { useDebounceFn } from "@vueuse/core";
 import { useDateFormatter } from "@/composables/useDateFormatter";
 import { useSecureTableHeaders } from "@/composables/useSecureTableHeaders";
+import { useFilterBar, type FilterDefinition } from "@/composables/useFilterBar";
+import { useFindInResults } from "@/composables/useFindInResults";
 import { useRouter } from "vue-router";
 import { useConfirmationStore } from "@/stores/confirmation";
 import Permissions from "@/permissions";
-import type { Identity, IdentityTenant } from "@/portal";
+import type { Identity, IdentitySpecification, IdentityTenant } from "@/portal";
 import { useSessionStore } from "@/stores/session";
 import { useDrawerStore } from "@/stores/drawer";
 import { useSnackbarStore } from "@/stores/snackbar";
@@ -133,8 +147,32 @@ const { t } = useI18n({ useScope: "global" });
 const router = useRouter();
 
 const busy = ref(false);
-const search = ref("");
 const expanded: Ref<string[]> = ref([]);
+
+const specification = reactive<IdentitySpecification>({
+  ids: [],
+  nameMatch: "",
+  shouldIncludePermissions: false,
+  shouldIncludeRoles: true,
+  shouldIncludeTenants: true,
+  shouldIncludeAlternateNames: true,
+});
+
+type FilterKey = "name";
+
+const filterBar = useFilterBar<FilterKey>({
+  definitions: [{ key: "name", title: t("name"), icon: mdiFormTextbox }],
+  hasValue: () => !!specification.nameMatch,
+  clear: () => {
+    specification.nameMatch = "";
+  },
+});
+
+const describeFilter = (filter: FilterDefinition<FilterKey>) => {
+  return specification.nameMatch
+    ? `${filter.title}: ${specification.nameMatch}`
+    : filter.title;
+};
 
 const headers = useSecureTableHeaders([
   {
@@ -200,18 +238,21 @@ const headers = useSecureTableHeaders([
 
 const roleHeaders = useSecureTableHeaders([
   {
-    title: t("role"),
-    value: "name",
+    title: t("tenant"),
+    value: "tenantName",
     headerProps: {
-      class: "w-1 whitespace-nowrap",
+      class: "w-px",
     },
     cellProps: {
       class: "whitespace-nowrap",
     },
   },
   {
-    title: t("tenant"),
-    value: "tenantName",
+    title: t("role"),
+    value: "name",
+    headerProps: {
+      class: "w-fit",
+    },
   },
 ]);
 
@@ -230,6 +271,8 @@ const alternateNameHeaders = useSecureTableHeaders([
 ]);
 
 const items: Ref<Identity[]> = ref([]);
+
+const { search, displayedItems } = useFindInResults(items, headers);
 
 const shouldShowRoles = (identity: Identity) => {
   // While operating in the system tenant, roles can be managed for an identity in any of its tenants, not just
@@ -298,17 +341,21 @@ const copyNameToClipboard = async (item: Identity) => {
   useSnackbarStore().open(t("copied"));
 };
 
+let latestRequest = 0;
+
 const refresh = async () => {
+  const request = ++latestRequest;
+
   busy.value = true;
 
   try {
-    const { data } = await accessApi.post<Identity[]>("v1/identities/search", {
-      shouldIncludeRoles: true,
-      shouldIncludeTenants: true,
-      shouldIncludeAlternateNames: true,
-    });
+    const { data } = await accessApi.post<Identity[]>(
+      "v1/identities/search",
+      specification,
+    );
 
-    if (!data) {
+    // Filters are applied as they change, so a slower, earlier response should not replace a later one.
+    if (!data || request !== latestRequest) {
       return;
     }
 
@@ -319,9 +366,15 @@ const refresh = async () => {
 
     items.value = data;
   } finally {
-    busy.value = false;
+    if (request === latestRequest) {
+      busy.value = false;
+    }
   }
 };
+
+const refreshDebounced = useDebounceFn(refresh, 400);
+
+watch(specification, refreshDebounced, { deep: true });
 
 const remove = async (item: Identity) => {
   if (
