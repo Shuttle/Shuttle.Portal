@@ -39,7 +39,8 @@
     <v-divider></v-divider>
     <s-find-in-results v-model="search" :count="displayedItems.length" :total="projections.length"
       :maximum-rows="specification.maximumRows" />
-    <v-data-table :items="displayedItems" :headers="headers" :mobile="null" mobile-breakpoint="md" :loading="busy">
+    <v-data-table :items="displayedItems" :headers="headers" :mobile="null" mobile-breakpoint="md" :loading="busy"
+      show-expand v-model:expanded="expanded" item-value="name">
       <template v-slot:no-data>
         <div class="p-4 text-center">
           <div>{{ t("table-empty") }}</div>
@@ -50,8 +51,33 @@
         <span class="cursor-pointer" v-tooltip="t('filter-by-value', { value: item.name })"
           @click.stop="specification.nameMatch = item.name">{{ item.name }}</span>
       </template>
+      <template v-slot:header.action>
+        <v-btn :icon="mdiTimerOffOutline" size="x-small" v-tooltip="t('clear-all-deferred')" :disabled="busy"
+          @click.stop="clearDeferred()"></v-btn>
+      </template>
       <template v-slot:item.action="{ item }">
-        <s-btn-edit @click.stop="edit(item)" />
+        <div class="flex items-center gap-1 whitespace-nowrap">
+          <s-btn-edit @click.stop="edit(item)" />
+          <v-btn v-if="item.deferredUntil" :icon="mdiTimerOffOutline" size="x-small" variant="text"
+            v-tooltip="t('clear-deferred')" :disabled="busy" @click.stop="clearDeferred(item.name)"></v-btn>
+        </div>
+      </template>
+      <template v-slot:item.failureMessage="{ item }">
+        <div class="max-w-md truncate" :title="item.failureMessage ?? undefined">{{ item.failureMessage }}</div>
+      </template>
+      <template v-slot:item.data-table-expand="{ internalItem, isExpanded, toggleExpand }">
+        <v-btn v-if="internalItem.raw.failureMessage" :icon="isExpanded(internalItem) ? mdiChevronUp : mdiChevronDown"
+          size="x-small" variant="text" v-tooltip="t('failure-message')"
+          @click.stop="toggleExpand(internalItem)"></v-btn>
+      </template>
+      <template #expanded-row="{ columns, item }">
+        <tr>
+          <td :colspan="columns.length" class="p-2">
+            <pre
+              class="max-h-96 overflow-auto whitespace-pre-wrap break-all rounded bg-black/5 p-3 font-mono text-sm dark:bg-white/5">{{
+                item.failureMessage }}</pre>
+          </td>
+        </tr>
       </template>
     </v-data-table>
   </v-card>
@@ -66,6 +92,8 @@
           class="mb-2" :error-messages="validation.message('failureCount')"></s-text-field>
         <s-text-field :label="$t('deferred-until')" v-model="editState.deferredUntil" type="datetime-local" clearable
           hide-details class="mb-2"></s-text-field>
+        <v-textarea v-if="editState.failureMessage" :label="$t('failure-message')" :model-value="editState.failureMessage"
+          readonly hide-details rows="4" class="mb-2 font-mono"></v-textarea>
         <s-strip reverse>
           <s-btn-alert type="submit" :disabled="busy" :validation="validation">{{
             $t("save")
@@ -82,9 +110,12 @@
 <script setup lang="ts">
 import {
   mdiAlertCircleOutline,
+  mdiChevronDown,
+  mdiChevronUp,
   mdiCounter,
   mdiFormTextbox,
   mdiPlayCircleOutline,
+  mdiTimerOffOutline,
   mdiTimerSand,
 } from "@mdi/js";
 import { reactive, type Reactive } from "vue";
@@ -98,6 +129,7 @@ import type {
   Projection,
   ProjectionSpecification,
 } from "@/portal";
+import { useConfirmationStore } from "@/stores/confirmation";
 import { useRecallStore } from "@/stores/recall";
 import { useDateFormatter } from "@/composables/useDateFormatter";
 import { useFilterBar, type FilterDefinition } from "@/composables/useFilterBar";
@@ -123,6 +155,7 @@ const specification = reactive<ProjectionSpecification>({
   maximumRows: 100,
 });
 const projections: Ref<Projection[]> = ref([]);
+const expanded: Ref<string[]> = ref([]);
 
 type FilterKey = "name" | "sequenceNumber" | "failureCount";
 
@@ -263,6 +296,16 @@ const headers: any = [
       return useDateFormatter(item.deferredUntil).dateTimeMilliseconds();
     },
   },
+  {
+    title: t("failure-message"),
+    value: "failureMessage",
+  },
+  {
+    key: "data-table-expand",
+    headerProps: {
+      class: "w-1",
+    },
+  },
 ];
 
 const { search, displayedItems } = useFindInResults(projections, headers);
@@ -315,6 +358,7 @@ type EditState = {
   sequenceNumber: number;
   failureCount: number;
   deferredUntil: string;
+  failureMessage: string | null;
 };
 
 const editState: Reactive<EditState> = reactive({
@@ -322,6 +366,7 @@ const editState: Reactive<EditState> = reactive({
   sequenceNumber: 0,
   failureCount: 0,
   deferredUntil: "",
+  failureMessage: null,
 });
 
 const rules = computed(() => {
@@ -361,6 +406,7 @@ const edit = (item: Projection) => {
   editState.sequenceNumber = item.sequenceNumber;
   editState.failureCount = item.failureCount;
   editState.deferredUntil = toDateTimeLocal(item.deferredUntil);
+  editState.failureMessage = item.failureMessage ?? null;
 
   editVisible.value = true;
 };
@@ -380,6 +426,8 @@ const save = async () => {
       sequenceNumber: editState.sequenceNumber,
       failureCount: editState.failureCount,
       deferredUntil: fromDateTimeLocal(editState.deferredUntil),
+      // The save replaces every column, so the failure message is sent back to retain it.
+      failureMessage: editState.failureMessage,
     });
 
     useSnackbarStore().requestSent();
@@ -390,5 +438,44 @@ const save = async () => {
   } finally {
     busy.value = false;
   }
+};
+
+const confirmationStore = useConfirmationStore();
+
+// Without a name the deferral of every deferred projection in the event store is cleared, not only the loaded ones.
+const clearDeferred = async (name?: string) => {
+  if (
+    !(
+      await confirmationStore.show({
+        messageKey: name
+          ? "_confirmation.clear-deferred"
+          : "_confirmation.clear-all-deferred",
+      })
+    ).confirmed
+  ) {
+    return;
+  }
+
+  busy.value = true;
+
+  try {
+    const { data } = await recallApi.post<EventStoreResponse<number>>(
+      "/projections/clear-deferred",
+      { names: name ? [name] : [] },
+    );
+
+    if (data.exception) {
+      useSnackbarStore().add({ message: data.exception, type: "error" });
+      return;
+    }
+
+    useSnackbarStore().open(
+      t("_messages.deferred-cleared", { count: data.items[0] ?? 0 }),
+    );
+  } finally {
+    busy.value = false;
+  }
+
+  await refreshProjections();
 };
 </script>

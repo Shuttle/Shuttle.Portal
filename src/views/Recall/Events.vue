@@ -34,17 +34,21 @@
     <v-divider></v-divider>
     <s-find-in-results v-model="search" :count="displayedItems.length" :total="events.length"
       :maximum-rows="specification.maximumRows" />
+    <div class="flex flex-col lg:flex-row">
     <v-data-table
+      class="min-w-0 lg:flex-[3]"
       :items="displayedItems"
       :headers="headers"
       :mobile="null"
       mobile-breakpoint="md"
+      density="compact"
       :loading="busy"
       :row-props="rowProps"
       item-selectable
       v-model="selected"
       return-object
       show-select
+      @click:row="(_: unknown, { item }: { item: Event }) => (active = item)"
     >
       <template v-slot:no-data>
         <div class="p-4 text-center">
@@ -84,31 +88,102 @@
           @click.stop="openRebuild(item.primitiveEvent.sequenceNumber)"
         ></v-btn>
       </template>
-      <template v-slot:item.primitiveEvent.id="{ item }">
-        <span
-          class="cursor-pointer"
-          v-tooltip="t('filter-by-value', { value: item.primitiveEvent.id })"
-          @click.stop="specification.id = item.primitiveEvent.id"
-          >{{ item.primitiveEvent.id }}</span
-        >
-      </template>
-      <template v-slot:item.domainEvent="{ item }">
-        <div class="flex flex-col gap-2 py-2">
-          <v-chip
-            class="w-fit"
-            size="small"
+      <template v-slot:item.eventType="{ item }">
+        <div class="flex items-center gap-1 whitespace-nowrap">
+          <v-chip size="small">{{ item.primitiveEvent.eventType }}</v-chip>
+          <v-btn
+            :icon="mdiFilterOutline"
+            size="x-small"
+            variant="text"
+            class="flex-none"
             v-tooltip="
               t('filter-by-value', { value: item.primitiveEvent.eventType })
             "
             @click.stop="filterByEventType(item.primitiveEvent.eventType)"
-            >{{ item.primitiveEvent.eventType }}</v-chip
-          >
-          <pre class="font-mono font-thin">{{
-            JSON.stringify(JSON.parse(item.domainEvent), null, 2)
-          }}</pre>
+          ></v-btn>
+        </div>
+      </template>
+      <template v-slot:item.primitiveEvent.id="{ item }">
+        <div class="flex items-center gap-1 whitespace-nowrap">
+          <span class="font-mono">{{ item.primitiveEvent.id }}</span>
+          <v-btn
+            :icon="mdiFilterOutline"
+            size="x-small"
+            variant="text"
+            class="flex-none"
+            v-tooltip="t('filter-by-value', { value: item.primitiveEvent.id })"
+            @click.stop="specification.id = item.primitiveEvent.id"
+          ></v-btn>
+          <v-btn
+            :icon="mdiContentCopy"
+            size="x-small"
+            variant="text"
+            class="flex-none"
+            v-tooltip="t('copy-id-to-clipboard')"
+            @click.stop="copyIdToClipboard(item.primitiveEvent.id)"
+          ></v-btn>
         </div>
       </template>
     </v-data-table>
+    <v-divider vertical class="hidden lg:block"></v-divider>
+    <v-divider class="lg:hidden"></v-divider>
+    <div class="min-w-0 p-4 lg:flex-[2]">
+      <div v-if="active" class="flex flex-col gap-3 lg:sticky lg:top-4">
+        <div class="flex items-center gap-2">
+          <v-chip size="small">{{ active.primitiveEvent.eventType }}</v-chip>
+          <v-btn
+            :icon="mdiFilterOutline"
+            size="x-small"
+            variant="text"
+            class="flex-none"
+            v-tooltip="
+              t('filter-by-value', { value: active.primitiveEvent.eventType })
+            "
+            @click="filterByEventType(active.primitiveEvent.eventType)"
+          ></v-btn>
+          <div class="grow"></div>
+          <v-btn
+            :icon="mdiDeleteSweepOutline"
+            size="x-small"
+            variant="text"
+            v-tooltip="t('rebuild-from-event')"
+            @click="openRebuild(active.primitiveEvent.sequenceNumber)"
+          ></v-btn>
+        </div>
+        <div class="flex items-center gap-1">
+          <span class="font-mono break-all">{{ active.primitiveEvent.id }}</span>
+          <v-btn
+            :icon="mdiFilterOutline"
+            size="x-small"
+            variant="text"
+            class="flex-none"
+            v-tooltip="t('filter-by-value', { value: active.primitiveEvent.id })"
+            @click="specification.id = active.primitiveEvent.id"
+          ></v-btn>
+          <v-btn
+            :icon="mdiContentCopy"
+            size="x-small"
+            variant="text"
+            class="flex-none"
+            v-tooltip="t('copy-id-to-clipboard')"
+            @click="copyIdToClipboard(active.primitiveEvent.id)"
+          ></v-btn>
+        </div>
+        <div class="text-medium-emphasis">
+          #{{ active.primitiveEvent.sequenceNumber }} · v{{
+            active.primitiveEvent.version
+          }}
+          · {{ active.primitiveEvent.recordedAt }}
+        </div>
+        <pre class="overflow-auto rounded bg-black/5 p-3 font-mono text-sm dark:bg-white/5">{{
+          formatDomainEvent(active.domainEvent)
+        }}</pre>
+      </div>
+      <div v-else class="text-medium-emphasis">
+        {{ t("_messages.select-event") }}
+      </div>
+    </div>
+    </div>
   </v-card>
   <v-dialog v-model="rebuildVisible" max-width="640">
     <v-card>
@@ -172,9 +247,11 @@
 
 <script setup lang="ts">
 import {
+  mdiContentCopy,
   mdiCounter,
   mdiDatabaseRefreshOutline,
   mdiDeleteSweepOutline,
+  mdiFilterOutline,
   mdiIdentifier,
   mdiShapeOutline,
   mdiTrashCanOutline,
@@ -318,13 +395,15 @@ const headers: any = [
     },
   },
   {
+    title: t("event-type"),
+    key: "eventType",
+    value: "primitiveEvent.eventType",
+  },
+  {
     title: t("id"),
     value: "primitiveEvent.id",
     headerProps: {
       class: "w-80",
-    },
-    cellProps: {
-      class: "py-2",
     },
   },
   {
@@ -333,41 +412,47 @@ const headers: any = [
     headerProps: {
       class: "w-2",
     },
-    cellProps: {
-      class: "py-2",
-    },
-  },
-  {
-    title: t("recorded-at"),
-    value: "primitiveEvent.recordedAt",
-    headerProps: {
-      class: "w-16 whitespace-nowrap",
-    },
-    cellProps: {
-      class: "py-2 whitespace-nowrap",
-    },
-  },
-  {
-    title: t("domain-event"),
-    key: "domainEvent",
-    // Only used to sort and find, since the cell is rendered by the slot.
-    value: (item: Event) =>
-      `${item.primitiveEvent.eventType} ${item.domainEvent}`,
   },
 ];
 
-const rowProps = () => {
+const active = ref<Event>();
+
+const formatDomainEvent = (domainEvent: string) => {
+  try {
+    return JSON.stringify(JSON.parse(domainEvent), null, 2);
+  } catch {
+    return domainEvent;
+  }
+};
+
+const copyIdToClipboard = async (id: string) => {
+  await navigator.clipboard.writeText(id);
+
+  useSnackbarStore().open(t("copied"));
+};
+
+const rowProps = ({ item }: { item: Event }) => {
+  const isActive =
+    item.primitiveEvent.sequenceNumber ===
+    active.value?.primitiveEvent.sequenceNumber;
+
   return {
-    class: {
-      "align-top": true,
-    },
+    class: "cursor-pointer",
+    style: isActive
+      ? "background-color: rgba(var(--v-theme-primary), 0.12)"
+      : undefined,
   };
 };
 
 const events: Ref<Event[]> = ref([]);
 const eventTypes: Ref<EventType[]> = ref([]);
 
-const { search, displayedItems } = useFindInResults(events, headers);
+// The recorded date and domain event are only shown in the detail panel, but should still be found.
+const { search, displayedItems } = useFindInResults(events, [
+  ...headers,
+  { value: "primitiveEvent.recordedAt" },
+  { value: "domainEvent" },
+]);
 
 let latestRequest = 0;
 
@@ -388,6 +473,14 @@ const refreshEvents = async () => {
     }
 
     events.value = data.items;
+
+    // Keep the same event open across refreshes, otherwise show the first one.
+    active.value =
+      data.items.find(
+        (item) =>
+          item.primitiveEvent.sequenceNumber ===
+          active.value?.primitiveEvent.sequenceNumber,
+      ) ?? data.items[0];
 
     if (events.value.length > 0) {
       sequenceNumberStartDisplay.value =

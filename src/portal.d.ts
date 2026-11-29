@@ -144,6 +144,7 @@ export type Projection = {
   sequenceNumber: number;
   failureCount: number;
   deferredUntil?: Date | null;
+  failureMessage?: string | null;
 };
 
 export type ProjectionSpecification = {

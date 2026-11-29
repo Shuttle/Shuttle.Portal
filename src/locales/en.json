@@ -1,6 +1,8 @@
 {
   "(unknown)": "(unknown)",
   "_confirmation": {
+    "clear-all-deferred": "Are you sure that you want to clear the deferral of all deferred projections in this event store?  They will be processed again immediately.",
+    "clear-deferred": "Are you sure that you want to clear the deferral of this projection?  It will be processed again immediately.",
     "rebuild": "Are you sure that you want to rebuild?  Removed events and cleared projection tables cannot be recovered.",
     "remove": "Are you sure that you want to remove the selected item(s)?",
     "replace-primary-name": "Are you sure that you want to replace the primary name with this alternate name?  The current primary name will no longer be usable to sign in.",
@@ -8,6 +10,7 @@
     "title": "Confirmation"
   },
   "_messages": {
+    "deferred-cleared": "The deferral of {count} projection(s) has been cleared.",
     "fetching-oauth-providers": "(fetching authentication providers)",
     "file-required": "File is required",
     "invalid-credentials": "Invalid credentials.",
@@ -25,6 +28,7 @@
     "rebuild-completed": "Rebuild completed: {eventsRemoved} event(s) removed, {rowsRemoved} projection table row(s) removed, and {projectionsReset} projection(s) reset.",
     "rebuild-warning": "Stop event processing for this event store before rebuilding.  Removed events and cleared projection tables cannot be recovered.  Any projection that is not reset, but has processed a removed event, is moved back to continue from the first removed sequence number.",
     "registration-requested": "Registration requested.",
+    "select-event": "Select an event to view its details.",
     "request-sent": "The request has been submitted.  It may take a moment to process.",
     "working": "Please wait until the current operation completes and then try again."
   },
@@ -43,6 +47,8 @@
   "add-filter": "Add filter",
   "all": "All",
   "clear": "Clear",
+  "clear-all-deferred": "Clear all deferred projections",
+  "clear-deferred": "Clear deferral",
   "clear-filters": "Clear filters",
   "completed": "Completed",
   "add-column": "Add column",
@@ -148,6 +154,7 @@
   "expiry-date": "Expiry date",
   "failure-count": "Failure count",
   "failure-count-start": "Failure count start",
+  "failure-message": "Failure message",
   "filter-by-value": "Filter by '{value}'",
   "find-in-results": "Find in loaded results…",
   "from-date-completed-inclusive": "From date completed (inclusive)",
