@@ -115,6 +115,13 @@ const items: ComputedRef<IdentityItem[]> = computed(() => {
     );
   });
 
+  // Selected identities are listed first, each group in alphabetical order of identity name.
+  result.sort(
+    (a, b) =>
+      Number(b.active) - Number(a.active) ||
+      (a.name ?? "").localeCompare(b.name ?? "", undefined, { sensitivity: "base" }),
+  );
+
   return result;
 });
 

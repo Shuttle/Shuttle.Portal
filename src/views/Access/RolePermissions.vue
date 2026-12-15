@@ -178,6 +178,13 @@ const items: ComputedRef<PermissionItem[]> = computed(() => {
     item.statusIcon = statusIcon;
   });
 
+  // Selected permissions are listed first, each group in alphabetical order of permission name.
+  result.sort(
+    (a, b) =>
+      Number(b.active) - Number(a.active) ||
+      (a.name ?? "").localeCompare(b.name ?? "", undefined, { sensitivity: "base" }),
+  );
+
   return result;
 });
 

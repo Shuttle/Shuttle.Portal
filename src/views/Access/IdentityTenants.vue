@@ -112,6 +112,13 @@ const items = computed(() => {
       );
     });
 
+  // Selected tenants are listed first, each group in alphabetical order of tenant name.
+  result.sort(
+    (a, b) =>
+      Number(b.active) - Number(a.active) ||
+      (a.tenantName ?? "").localeCompare(b.tenantName ?? "", undefined, { sensitivity: "base" }),
+  );
+
   return result;
 });
 

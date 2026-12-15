@@ -127,6 +127,14 @@ const items = computed(() => {
       );
     });
 
+  // Selected roles are listed first, each group in alphabetical order of role name (tenant name as a tie-breaker).
+  result.sort(
+    (a, b) =>
+      Number(b.active) - Number(a.active) ||
+      a.roleName.localeCompare(b.roleName, undefined, { sensitivity: "base" }) ||
+      (a.tenantName ?? "").localeCompare(b.tenantName ?? "", undefined, { sensitivity: "base" }),
+  );
+
   return sessionStore.systemTenantActive && tenantFilter.value
     ? result.filter((item) => item.tenantId === tenantFilter.value)
     : result;
