@@ -7,10 +7,10 @@
         @click="canNavigate(item) && click(item)">
         <div
           class="flex items-center justify-center shrink-0 w-10 h-10 rounded-lg bg-[rgba(var(--v-theme-primary--hover),0.15)]"
-          :class="canNavigate(item) ? 'group-hover:bg-transparent' : ''">
+          :class="canNavigate(item) ? 'group-hover:bg-[rgba(var(--v-theme-primary-text--hover),0.2)]' : ''">
           <v-icon :icon="item.svg"
             class="text-[rgb(var(--v-theme-primary--hover))]"
-            :class="canNavigate(item) ? 'group-hover:text-[rgb(var(--v-theme-secondary--hover))]' : ''"></v-icon>
+            :class="canNavigate(item) ? 'group-hover:text-[rgb(var(--v-theme-primary-text--hover))]' : ''"></v-icon>
         </div>
         <div class="flex flex-col min-w-0">
           <div class="text-2xl font-bold leading-tight"
