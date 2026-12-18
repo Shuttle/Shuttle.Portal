@@ -1,4 +1,9 @@
 const Permissions = {
+  Clients: {
+    Manage: "access://clients/manage",
+    Register: "access://clients/register",
+    View: "access://clients/view",
+  },
   Identities: {
     Activate: "access://identities/activate",
     Manage: "access://identities/manage",

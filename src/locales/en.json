@@ -7,7 +7,8 @@
     "remove": "Are you sure that you want to remove the selected item(s)?",
     "replace-primary-name": "Are you sure that you want to replace the primary name with this alternate name?  The current primary name will no longer be usable to sign in.",
     "swap-primary-name": "Are you sure that you want to swap this alternate name with the primary name?",
-    "title": "Confirmation"
+    "title": "Confirmation",
+    "new-secret": "The current secret stops working once the new secret has been processed. Continue?"
   },
   "_messages": {
     "deferred-cleared": "The deferral of {count} projection(s) has been cleared.",
@@ -115,6 +116,18 @@
     "tenant-status": {
       "0": "Disabled",
       "1": "Active"
+    },
+    "client-type": {
+      "1": "Public",
+      "2": "Confidential"
+    },
+    "client-application-type": {
+      "1": "Web",
+      "2": "Native"
+    },
+    "client-consent-type": {
+      "1": "Implicit",
+      "2": "Explicit"
     }
   },
   "abandon": "Abandon",
@@ -276,5 +289,25 @@
   "workflow": "Workflow",
   "workflow-messages": "Messages",
   "working": "Working",
-  "yes": "Yes"
+  "yes": "Yes",
+  "application-type": "Application type",
+  "client": "Client",
+  "client-id": "Client id",
+  "client-type": "Client type",
+  "clients": "Clients",
+  "consent-type": "Consent type",
+  "display-name": "Display name",
+  "generate-secret": "Generate a secret",
+  "grant-types": "Grant types",
+  "has-secret": "Secret",
+  "json-web-key-set": "JSON Web Key Set (public keys, for private_key_jwt)",
+  "new-secret": "Generate new secret",
+  "post-logout-redirect-uris": "Post-logout redirect URIs",
+  "redirect-uris": "Redirect URIs",
+  "scopes": "Scopes",
+  "secret": "Secret",
+  "secret-expires-at": "Secret expires at",
+  "secret-shown-once": "Copy this secret now: it is shown only once and cannot be retrieved later.",
+  "list-hint": "Press Enter after each value.",
+  "uri": "URI"
 }

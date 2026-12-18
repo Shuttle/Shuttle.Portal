@@ -573,3 +573,44 @@ export type WorkflowStateSpecification = {
   keyMatch?: string;
   maximumRows: number;
 };
+
+export type ClientConfiguration = {
+  displayName: string;
+  identityId?: string | null;
+  grantTypes: string[];
+  scopes: string[];
+  jsonWebKeySet: string;
+};
+
+export type Client = ClientConfiguration & {
+  id: string;
+  clientId: string;
+  clientType: number;
+  clientTypeName: string;
+  applicationType: number;
+  applicationTypeName: string;
+  consentType: number;
+  consentTypeName: string;
+  identityName: string;
+  hasSecret: boolean;
+  secretSetAt?: string | null;
+  secretExpiresAt?: string | null;
+  redirectUris: string[];
+  postLogoutRedirectUris: string[];
+  status: number;
+  statusName: string;
+  tab?: string;
+};
+
+export type ClientSpecification = {
+  match?: string;
+};
+
+export type RegisterClient = ClientConfiguration & {
+  clientId: string;
+  clientType: number;
+  applicationType: number;
+  consentType: number;
+  generateSecret: boolean;
+  secretExpiresAt?: string | null;
+};

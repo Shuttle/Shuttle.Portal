@@ -198,6 +198,42 @@ const routes: Array<RouteRecordRaw> = [
     ],
   },
   {
+    path: "/clients",
+    name: "clients",
+    component: () => import("../views/Access/Clients.vue"),
+    meta: {
+      permission: Permissions.Clients.View,
+    },
+    children: [
+      {
+        path: "client",
+        name: "client",
+        component: () => import("../views/Access/Client.vue"),
+        meta: {
+          permission: Permissions.Clients.Register,
+        },
+      },
+      {
+        path: "client/:id/configuration",
+        name: "client-configuration",
+        component: () => import("../views/Access/ClientConfiguration.vue"),
+        props: true,
+        meta: {
+          permission: Permissions.Clients.Manage,
+        },
+      },
+      {
+        path: "client/:id/secret",
+        name: "client-secret",
+        component: () => import("../views/Access/ClientSecret.vue"),
+        props: true,
+        meta: {
+          permission: Permissions.Clients.Manage,
+        },
+      },
+    ],
+  },
+  {
     path: "/sessions",
     name: "sessions",
     component: () => import("../views/Access/Sessions.vue"),

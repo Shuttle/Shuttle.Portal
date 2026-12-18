@@ -3,6 +3,7 @@ import Permissions from "../permissions";
 import {
   mdiAccount,
   mdiAccountGroup,
+  mdiApplicationCogOutline,
   mdiBadgeAccount,
   mdiCogOutline,
   mdiDatabaseClockOutline,
@@ -45,6 +46,13 @@ const map: NavigationItem[] = [
     title: "permissions",
     permission: Permissions.Permissions.View,
     icon: mdiShield,
+  },
+  {
+    section: "access",
+    to: "/clients",
+    title: "clients",
+    permission: Permissions.Clients.View,
+    icon: mdiApplicationCogOutline,
   },
   {
     section: "access",

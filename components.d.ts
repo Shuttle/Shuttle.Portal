@@ -12,6 +12,8 @@ export {}
 declare module 'vue' {
   export interface GlobalComponents {
     AbacusValueInput: typeof import('./src/components/AbacusValueInput.vue')['default']
+    ClientConfigurationFields: typeof import('./src/components/ClientConfigurationFields.vue')['default']
+    ClientRedirectUris: typeof import('./src/components/ClientRedirectUris.vue')['default']
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']
     SessionProfileDrawer: typeof import('./src/components/SessionProfileDrawer.vue')['default']
@@ -27,8 +29,6 @@ declare module 'vue' {
     ShuttleDateRangeFilter: typeof import('./src/components/ShuttleDateRangeFilter.vue')['default']
     ShuttleDrawer: typeof import('./src/components/ShuttleDrawer.vue')['default']
     ShuttleFilterBar: typeof import('./src/components/ShuttleFilterBar.vue')['default']
-    ShuttleFilterDrawer: typeof import('./src/components/ShuttleFilterDrawer.vue')['default']
-    ShuttleFilterToggle: typeof import('./src/components/ShuttleFilterToggle.vue')['default']
     ShuttleFindInResults: typeof import('./src/components/ShuttleFindInResults.vue')['default']
     ShuttleForm: typeof import('./src/components/ShuttleForm.vue')['default']
     ShuttleMaximumRows: typeof import('./src/components/ShuttleMaximumRows.vue')['default']
