@@ -37,6 +37,9 @@
             size="x-small" @click.stop="names(item)" />
           <v-btn v-if="sessionStore.hasPermission(Permissions.Identities.Register)" :icon="mdiKey" size="x-small"
             @click.stop="password(item)" />
+          <v-btn v-if="item.authenticatorRegisteredAt && sessionStore.hasPermission(Permissions.Identities.Register)"
+            :icon="mdiShieldOffOutline" size="x-small" v-tooltip="t('remove-authenticator')"
+            @click.stop="removeAuthenticator(item)" />
           <v-btn v-if="sessionStore.hasPermission(Permissions.Identities.Manage)" :icon="mdiDelete" size="x-small"
             @click.stop="remove(item)" />
         </s-strip>
@@ -126,6 +129,7 @@ import {
   mdiKey,
   mdiDomain,
   mdiTagMultipleOutline,
+  mdiShieldOffOutline,
 } from "@mdi/js";
 import { useDebounceFn } from "@vueuse/core";
 import { useDateFormatter } from "@/composables/useDateFormatter";
@@ -390,6 +394,30 @@ const remove = async (item: Identity) => {
     await accessApi.delete(`v1/identities/${item.id}`);
 
     useSnackbarStore().requestSent();
+
+    refresh();
+  } finally {
+    busy.value = false;
+  }
+};
+
+const removeAuthenticator = async (item: Identity) => {
+  if (
+    !(await confirmationStore.show({ messageKey: "_confirmation.remove-authenticator" }))
+      .confirmed
+  ) {
+    return;
+  }
+
+  busy.value = true;
+
+  try {
+    await accessApi.delete(`v1/identities/${item.id}/authenticator`);
+
+    useSnackbarStore().add({
+      message: t("_messages.authenticator-removed"),
+      type: "success",
+    });
 
     refresh();
   } finally {

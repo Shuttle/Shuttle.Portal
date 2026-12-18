@@ -12,6 +12,7 @@ export {}
 declare module 'vue' {
   export interface GlobalComponents {
     AbacusValueInput: typeof import('./src/components/AbacusValueInput.vue')['default']
+    AuthenticatorSettings: typeof import('./src/components/AuthenticatorSettings.vue')['default']
     ClientConfigurationFields: typeof import('./src/components/ClientConfigurationFields.vue')['default']
     ClientRedirectUris: typeof import('./src/components/ClientRedirectUris.vue')['default']
     RouterLink: typeof import('vue-router')['RouterLink']

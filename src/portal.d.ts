@@ -56,8 +56,23 @@ export type ConfirmationResult = {
   item?: any;
 };
 
+export type Authenticator = {
+  recoveryCodesRemaining: number;
+  registeredAt?: Date | null;
+};
+
+export type AuthenticatorSetup = {
+  accountName: string;
+  issuer: string;
+  qrCodeSvg: string;
+  secret: string;
+  setupToken: string;
+  uri: string;
+};
+
 export type Credentials = {
   identityName: string;
+  oneTimeCode?: string;
   token?: string;
   password?: string;
   tenantId?: string;
@@ -191,6 +206,7 @@ export type IdentifierAvailability = {
 
 export type Identity = {
   alternateNames?: string[];
+  authenticatorRegisteredAt?: Date | null;
   dateActivated?: Date | null;
   dateRegistered: Date;
   description?: string;
@@ -339,6 +355,10 @@ export type SessionSpecification = {
   identityName?: string;
   identityNameMatch?: string;
   ids?: string[];
+};
+
+export type RecoveryCodes = {
+  codes: string[];
 };
 
 export type SessionResponse = {

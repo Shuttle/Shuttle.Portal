@@ -34,6 +34,11 @@
                   @click="passwordVisible = !passwordVisible"></v-btn>
               </template>
             </s-text-field>
+            <s-text-field v-if="codeRequired" ref="oneTimeCodeField" :prepend-inner-icon="`svg:${mdiShieldKeyOutline}`"
+              v-model="state.oneTimeCode" :label="$t('authenticator-code')" :hint="$t('authenticator-code-hint')"
+              persistent-hint variant="outlined" rounded="lg" inputmode="numeric" autocomplete="one-time-code"
+              :error-messages="validation.message('oneTimeCode')">
+            </s-text-field>
           </div>
           <s-btn-alert type="submit" color="primary" size="large" rounded="lg" block class="mt-4" :disabled="busy"
             :loading="signingIn" :validation="validation">{{ $t("sign-in") }}</s-btn-alert>
@@ -69,8 +74,9 @@ import {
   mdiEyeOffOutline,
   mdiLockOutline,
   mdiShieldAccountOutline,
+  mdiShieldKeyOutline,
 } from "@mdi/js";
-import { computed, reactive, ref } from "vue";
+import { computed, nextTick, reactive, ref } from "vue";
 import { required } from "@vuelidate/validators";
 import { useValidation } from "@/composables/useValidation";
 import { useSnackbarStore } from "@/stores/snackbar";
@@ -107,7 +113,12 @@ const oauthProviders = ref<OAuthProvider[]>([]);
 const state = reactive({
   identityName: "",
   password: "",
+  oneTimeCode: "",
 });
+
+// set once the password has been accepted for an identity with an authenticator
+const codeRequired = ref(false);
+const oneTimeCodeField = ref<any>();
 
 const rules = computed(() => {
   return {
@@ -117,6 +128,7 @@ const rules = computed(() => {
     password: {
       required,
     },
+    oneTimeCode: codeRequired.value ? { required } : {},
   };
 });
 
@@ -138,7 +150,40 @@ const signIn = async () => {
     const sessionResponse = await sessionStore.signIn({
       identityName: state.identityName,
       password: state.password,
+      oneTimeCode: codeRequired.value ? state.oneTimeCode : undefined,
     });
+
+    if (sessionResponse.result === "SecondFactorRequired") {
+      codeRequired.value = true;
+      state.oneTimeCode = "";
+
+      await nextTick();
+
+      oneTimeCodeField.value?.focus?.();
+
+      return;
+    }
+
+    if (sessionResponse.result === "SecondFactorEnrolmentRequired") {
+      snackbarStore.add({
+        message: t("authenticator-enrolment-required", { identityName: state.identityName }),
+        type: "error",
+      });
+
+      return;
+    }
+
+    if (!sessionResponse.session && codeRequired.value) {
+      // the password is checked again with every code; repeated failures lock the identity name out
+      state.oneTimeCode = "";
+
+      snackbarStore.add({
+        message: t("exceptions.invalid-authenticator-code"),
+        type: "error",
+      });
+
+      return;
+    }
 
     if ((sessionResponse.tenants?.length ?? 0) > 1) {
       router.push({ name: "tenant-selection" });

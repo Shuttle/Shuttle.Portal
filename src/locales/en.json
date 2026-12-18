@@ -8,7 +8,8 @@
     "replace-primary-name": "Are you sure that you want to replace the primary name with this alternate name?  The current primary name will no longer be usable to sign in.",
     "swap-primary-name": "Are you sure that you want to swap this alternate name with the primary name?",
     "title": "Confirmation",
-    "new-secret": "The current secret stops working once the new secret has been processed. Continue?"
+    "new-secret": "The current secret stops working once the new secret has been processed. Continue?",
+    "remove-authenticator": "Remove the authenticator of this identity?  It can sign in with its password alone until it registers a new authenticator (or, where a second factor is required, it has to register one at its next sign-in)."
   },
   "_messages": {
     "deferred-cleared": "The deferral of {count} projection(s) has been cleared.",
@@ -31,7 +32,10 @@
     "registration-requested": "Registration requested.",
     "select-event": "Select an event to view its details.",
     "request-sent": "The request has been submitted.  It may take a moment to process.",
-    "working": "Please wait until the current operation completes and then try again."
+    "working": "Please wait until the current operation completes and then try again.",
+    "authenticator-registered": "The authenticator has been registered.",
+    "authenticator-removed": "The authenticator has been removed.",
+    "recovery-codes-registered": "New recovery codes have been issued; the previous codes no longer work."
   },
   "_system-messages": {
     "alert-button-tooltip": "There are issues on this page"
@@ -160,7 +164,8 @@
     "oauth-error": "An error occurred while attempting to authenticate with the OAuth provider: {error}",
     "sign-in-failed": "The sign-in could not be completed.  Reason: {reason}",
     "tenant-selection": "Could not select tenant.",
-    "unauthorised": "You do not have access to the requested endpoint, or your session has expired."
+    "unauthorised": "You do not have access to the requested endpoint, or your session has expired.",
+    "invalid-authenticator-code": "The code is incorrect or has already been used."
   },
   "excluded-statuses": "Excluded statuses",
   "expire": "Expire",
@@ -312,5 +317,21 @@
   "secret-expires-at": "Secret expires at",
   "secret-shown-once": "Copy this secret now: it is shown only once and cannot be retrieved later.",
   "list-hint": "Press Enter after each value.",
-  "uri": "URI"
+  "uri": "URI",
+  "authenticator": "Authenticator",
+  "authenticator-code": "Authenticator code",
+  "authenticator-code-hint": "Enter the 6-digit code from your authenticator app, or a recovery code.",
+  "authenticator-description": "Two-step verification asks for a code from an authenticator app (e.g. Microsoft Authenticator, Google Authenticator or 1Password) after your password.",
+  "authenticator-enrolment-required": "A second factor is required for '{identityName}'.  Sign in through the Shuttle Access sign-in page to set up an authenticator.",
+  "authenticator-not-registered": "No authenticator has been registered.",
+  "authenticator-registered-at": "Registered at {registeredAt}; {count} recovery code(s) remaining.",
+  "authenticator-secret": "Cannot scan the code?  Enter this key in the app:",
+  "authenticator-setup": "Scan the code with your authenticator app, then enter the 6-digit code it shows.",
+  "new-recovery-codes": "New recovery codes",
+  "recovery-codes": "Recovery codes",
+  "recovery-codes-description": "Keep these codes somewhere safe: each can be used once to sign in without your authenticator.  They are not shown again.",
+  "remove-authenticator": "Remove authenticator",
+  "set-up-authenticator": "Set up authenticator",
+  "verify": "Verify",
+  "close": "Close"
 }

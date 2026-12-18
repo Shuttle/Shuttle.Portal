@@ -22,6 +22,7 @@
       <v-divider></v-divider>
       <v-tabs v-model="section">
         <v-tab value="password">{{ t("password") }}</v-tab>
+        <v-tab value="authenticator">{{ t("authenticator") }}</v-tab>
         <v-tab value="permissions">{{ t("permissions") }}</v-tab>
       </v-tabs>
       <v-divider></v-divider>
@@ -55,6 +56,11 @@
                 >{{ t("change") }}</v-btn
               >
             </div>
+          </v-tabs-window-item>
+          <v-tabs-window-item value="authenticator">
+            <authenticator-settings
+              v-if="section === 'authenticator'"
+            ></authenticator-settings>
           </v-tabs-window-item>
           <v-tabs-window-item value="permissions">
             <div class="text-body-2 text-medium-emphasis mb-4">
@@ -122,6 +128,7 @@ import { useDrawerStore } from "@/stores/drawer";
 import { useSessionStore } from "@/stores/session";
 import { useValidation } from "@/composables/useValidation";
 import type { ChangePassword } from "@/portal";
+import AuthenticatorSettings from "@/components/AuthenticatorSettings.vue";
 
 const { t } = useI18n({ useScope: "global" });
 

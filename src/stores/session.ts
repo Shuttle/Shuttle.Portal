@@ -113,6 +113,7 @@ export const useSessionStore = defineStore("session", () => {
       {
         identityName: credentials.identityName,
         password: credentials.password,
+        oneTimeCode: credentials.oneTimeCode,
         token: credentials.token,
       },
     );
