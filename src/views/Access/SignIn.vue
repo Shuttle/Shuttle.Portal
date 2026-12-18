@@ -11,7 +11,12 @@
         <div class="text-2xl font-semibold">{{ $t("sign-in") }}</div>
         <div class="text-sm text-medium-emphasis mt-1">{{ $t("sign-in-subtitle") }}</div>
       </v-card-item>
-      <v-card-text class="px-8 pb-8 pt-4">
+      <v-card-text v-if="configuration.isAuthorizationServerEnabled()" class="px-8 pb-8 pt-4">
+        <div class="text-sm text-medium-emphasis text-center">{{ $t("sign-in-redirecting") }}</div>
+        <v-btn color="primary" size="large" rounded="lg" block class="mt-6" :loading="busy" :disabled="busy"
+          @click="signInWithAuthorizationServer">{{ $t("sign-in-continue") }}</v-btn>
+      </v-card-text>
+      <v-card-text v-else class="px-8 pb-8 pt-4">
         <s-form v-if="configuration.isAccessPasswordAuthenticationAllowed()" :submit="signIn" class="p-0!">
           <div class="flex flex-col gap-3">
             <s-text-field :prepend-inner-icon="`svg:${mdiAccountOutline}`" v-model="state.identityName"
@@ -72,6 +77,7 @@ import { useSnackbarStore } from "@/stores/snackbar";
 import { useSessionStore } from "@/stores/session";
 import { useI18n } from "vue-i18n";
 import router from "@/router";
+import { useRoute } from "vue-router";
 import { accessApi } from "@/api";
 import configuration from "@/configuration";
 import { useDrawerStore } from "@/stores/drawer";
@@ -85,6 +91,7 @@ const { t } = useI18n({ useScope: "global" });
 const snackbarStore = useSnackbarStore();
 const drawerStore = useDrawerStore();
 const sessionStore = useSessionStore();
+const route = useRoute();
 
 const busy = ref(false);
 
@@ -175,6 +182,25 @@ const oauthAuthenticate = async (provider: string) => {
   }
 };
 
+const signInWithAuthorizationServer = async () => {
+  busy.value = true;
+
+  try {
+    const returnPath = route.query.returnPath?.toString();
+
+    await sessionStore.signInWithAuthorizationServer(
+      returnPath?.startsWith("/") && !returnPath.startsWith("//") ? returnPath : undefined,
+    );
+  } catch (error: any) {
+    busy.value = false;
+
+    snackbarStore.add({
+      message: t("exceptions.sign-in-failed", { reason: error.toString() }),
+      type: "error",
+    });
+  }
+};
+
 const refreshOAuthProviders = async () => {
   busy.value = true;
 
@@ -196,6 +222,16 @@ onMounted(async () => {
   }
 
   await sessionStore.signOut();
+
+  if (configuration.isAuthorizationServerEnabled()) {
+    // straight on to the authorization server, unless coming back from a failed sign-in (which would loop)
+    if (!route.query.error) {
+      await signInWithAuthorizationServer();
+    }
+
+    return;
+  }
+
   await refreshOAuthProviders();
 });
 </script>

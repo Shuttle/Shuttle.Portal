@@ -20,6 +20,7 @@
     "@vueuse/core": "^14.4.0",
     "axios": "^1.19.0",
     "moment": "^2.30.1",
+    "oidc-client-ts": "^3.5.0",
     "roboto-fontface": "*",
     "unplugin-auto-import": "^21.0.0",
     "vue": "^3.5.35",

@@ -13,8 +13,7 @@ const configure = (
     const sessionStore = useSessionStore();
 
     if (sessionStore.isAuthenticated) {
-      config.headers["Authorization"] =
-        `Shuttle.Access token=${sessionStore.token}`;
+      config.headers["Authorization"] = sessionStore.authorizationHeader;
 
       if (attachTenantHeader) {
         config.headers["Shuttle-Access-Tenant-Id"] = `${sessionStore.tenantId}`;

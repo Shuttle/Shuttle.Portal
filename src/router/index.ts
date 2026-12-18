@@ -270,6 +270,11 @@ const routes: Array<RouteRecordRaw> = [
     component: () => import("../views/Recall/EventStoreSelection.vue"),
   },
   {
+    path: "/signin-callback",
+    name: "signin-callback",
+    component: () => import("../views/Access/SignInCallback.vue"),
+  },
+  {
     path: "/sign-in",
     name: "sign-in",
     props: true,
@@ -552,7 +557,9 @@ router.beforeEach(async (to) => {
     !sessionStore.isAuthenticated &&
     to.name !== "sign-in"
   ) {
-    return { name: "sign-in" };
+    // returned to after signing in through the authorization server (e.g. after a reload, since its tokens are held
+    // in memory only)
+    return { name: "sign-in", query: { returnPath: to.fullPath } };
   }
 });
 

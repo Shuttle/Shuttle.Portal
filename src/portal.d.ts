@@ -20,6 +20,11 @@ export type Configuration = {
   isWorkflowAvailable: () => boolean;
   isModuleEnabled: (name: string) => boolean;
   isAccessPasswordAuthenticationAllowed: () => boolean;
+  // the Shuttle.Access authorization server, when it is enabled: the Portal then signs in with the authorization code
+  // flow (with PKCE) instead of posting credentials
+  getAuthorizationServerIssuer: () => string;
+  getAccessClientId: () => string;
+  isAuthorizationServerEnabled: () => boolean;
   isDebugging: () => boolean;
   getApiUrl: (api: Api, path: string) => string;
   accessSystemTenantId: string;
@@ -80,6 +85,7 @@ export type EnvelopeHeader = {
 
 export type Env = {
   VITE_ABACUS_API_URL?: string;
+  VITE_ACCESS_CLIENT_ID?: string;
   VITE_ACCESS_API_URL: string;
   VITE_RECALL_API_URL?: string;
   VITE_WORKFLOW_API_URL?: string;
@@ -295,6 +301,7 @@ export type RegisterTenant = {
 
 export type AccessServerConfiguration = {
   allowPasswordAuthentication: boolean;
+  authorizationServerIssuer?: string | null;
   systemTenantId: string;
 };
 

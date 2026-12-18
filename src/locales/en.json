@@ -158,6 +158,7 @@
     "insufficient-permission": "You do not have permission to access the requested view.  Please contact your system administrator if you require access.",
     "invalid-credentials": "Invalid credentials.  Reason: {reason}",
     "oauth-error": "An error occurred while attempting to authenticate with the OAuth provider: {error}",
+    "sign-in-failed": "The sign-in could not be completed.  Reason: {reason}",
     "tenant-selection": "Could not select tenant.",
     "unauthorised": "You do not have access to the requested endpoint, or your session has expired."
   },
@@ -259,6 +260,8 @@
   "show-password": "Show password",
   "hide-password": "Hide password",
   "sign-in": "Sign in",
+  "sign-in-continue": "Continue to sign in",
+  "sign-in-redirecting": "You will be redirected to the Shuttle.Access sign-in page.",
   "sign-in-subtitle": "Welcome back. Sign in to continue to Shuttle.Portal.",
   "sign-in-with": "or continue with",
   "sign-out": "Sign out",

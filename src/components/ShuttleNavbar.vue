@@ -183,6 +183,17 @@ const signIn = () => {
 };
 
 const signOut = async () => {
+  if (configuration.isAuthorizationServerEnabled()) {
+    drawerStore.showNavigationDrawer = false;
+    drawerStore.showProfileDrawer = false;
+    drawerStore.showSessionProfileDrawer = false;
+
+    // ends the session on the authorization server (signing out everywhere) and returns to the Portal
+    await sessionStore.signOutOfAuthorizationServer();
+
+    return;
+  }
+
   try {
     await accessApi.delete("v1/sessions/self");
   } catch {

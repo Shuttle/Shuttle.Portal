@@ -14,6 +14,7 @@ try {
     } else {
       return {
         VITE_ACCESS_API_URL: import.meta.env.VITE_ACCESS_API_URL,
+        VITE_ACCESS_CLIENT_ID: import.meta.env.VITE_ACCESS_CLIENT_ID,
         VITE_RECALL_API_URL: import.meta.env.VITE_RECALL_API_URL,
         VITE_WORKFLOW_API_URL: import.meta.env.VITE_WORKFLOW_API_URL,
         VITE_ABACUS_API_URL: import.meta.env.VITE_ABACUS_API_URL,
@@ -100,6 +101,17 @@ const getConfiguration = (): Configuration => {
       return this.isAccessAvailable()
         ? accessServerConfiguration.allowPasswordAuthentication
         : false;
+    },
+    getAuthorizationServerIssuer() {
+      return this.isAccessAvailable()
+        ? (accessServerConfiguration.authorizationServerIssuer ?? "")
+        : "";
+    },
+    getAccessClientId() {
+      return values?.VITE_ACCESS_CLIENT_ID || "shuttle-portal";
+    },
+    isAuthorizationServerEnabled() {
+      return !!this.getAuthorizationServerIssuer();
     },
     isDebugging() {
       return import.meta.env.DEV;

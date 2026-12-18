@@ -1,4 +1,6 @@
 import { accessApi } from "@/api";
+import type { User } from "oidc-client-ts";
+import { getUserManager, type SignInState } from "@/oidc";
 import { defineStore } from "pinia";
 import { ref, computed } from "vue";
 import configuration from "@/configuration";
@@ -7,21 +9,31 @@ import type {
   Credentials,
   OAuthData,
   SessionPermission,
+  Session,
   SessionResponse,
   Tenant,
 } from "@/portal";
+
+type AuthenticationScheme = "Shuttle.Access" | "Bearer";
 
 export const useSessionStore = defineStore("session", () => {
   const isInitialized = ref(false);
   const identityName = ref<string | null>();
   const signInName = ref<string | null>();
   const token = ref<string | null>();
+  const authenticationScheme = ref<AuthenticationScheme>("Shuttle.Access");
   const tenantId = ref<string | null>();
   const sessionPermissions = ref<SessionPermission[]>([]);
   const tenants = ref<Tenant[]>([]);
 
   const isAuthenticated = computed(() => {
     return !!token.value && !!tenantId.value;
+  });
+
+  const authorizationHeader = computed(() => {
+    return authenticationScheme.value === "Bearer"
+      ? `Bearer ${token.value}`
+      : `Shuttle.Access token=${token.value}`;
   });
 
   const status = computed(() => {
@@ -33,8 +45,16 @@ export const useSessionStore = defineStore("session", () => {
       return;
     }
 
-    identityName.value = localStorage.getItem("shuttle-access.identity-name");
     tenantId.value = localStorage.getItem("shuttle-access.tenant-id");
+
+    if (configuration.isAuthorizationServerEnabled()) {
+      // tokens are held in memory only, so there is nothing to restore: the sign-in page redirects to the
+      // authorization server, which signs in again at once while its own sign-in is remembered
+      isInitialized.value = true;
+      return;
+    }
+
+    identityName.value = localStorage.getItem("shuttle-access.identity-name");
     token.value = localStorage.getItem("shuttle-access.token");
 
     try {
@@ -133,11 +153,91 @@ export const useSessionStore = defineStore("session", () => {
     return sessionResponse;
   };
 
+  let userManagerEventsAdded = false;
+
+  const registerUser = async (user: User) => {
+    const headers = { Authorization: `Bearer ${user.access_token}` };
+
+    const [{ data: session }, { data: identityTenants }] = await Promise.all([
+      accessApi.get<Session>("v1/sessions/self", { headers }),
+      accessApi.get<Tenant[]>("v1/sessions/self/tenants", { headers }),
+    ]);
+
+    if (!session) {
+      throw Error(i18n.global.t("_messages.invalid-session"));
+    }
+
+    authenticationScheme.value = "Bearer";
+    token.value = user.access_token;
+    identityName.value = session.identityName;
+    signInName.value = session.signInName || null;
+    sessionPermissions.value = session.permissions;
+    tenants.value = identityTenants ?? [];
+
+    if (!tenants.value.some((item) => item.id === tenantId.value)) {
+      tenantId.value = undefined;
+      localStorage.removeItem("shuttle-access.tenant-id");
+    }
+
+    if (tenants.value.length == 1) {
+      selectTenantId(tenants.value[0].id);
+    }
+
+    if (!userManagerEventsAdded) {
+      const userManager = getUserManager();
+
+      userManager.events.addUserLoaded((renewed) => {
+        token.value = renewed.access_token;
+      });
+
+      // the refresh token was refused (e.g. the session was deleted): signed out everywhere
+      userManager.events.addSilentRenewError(() => {
+        signOut();
+      });
+
+      userManagerEventsAdded = true;
+    }
+  };
+
+  // Redirects to the authorization server, which shows its sign-in page unless the sign-in is remembered.
+  const signInWithAuthorizationServer = async (returnPath?: string) => {
+    const state: SignInState = { returnPath };
+
+    await getUserManager().signinRedirect({ state });
+  };
+
+  // Completes the authorization code flow on the `/signin-callback` route.
+  const completeAuthorizationServerSignIn = async (): Promise<SignInState> => {
+    const user = await getUserManager().signinCallback();
+
+    if (!user) {
+      throw Error(i18n.global.t("_messages.invalid-session"));
+    }
+
+    await registerUser(user);
+
+    isInitialized.value = true;
+
+    return (user.state as SignInState | undefined) ?? {};
+  };
+
+  // Ends the session on the authorization server (which signs out everywhere) and returns to the Portal.
+  const signOutOfAuthorizationServer = async () => {
+    const userManager = getUserManager();
+    const user = await userManager.getUser();
+
+    signOut();
+
+    await userManager.removeUser();
+    await userManager.signoutRedirect({ id_token_hint: user?.id_token });
+  };
+
   const signOut = () => {
     identityName.value = undefined;
     signInName.value = undefined;
     token.value = undefined;
     tenantId.value = undefined;
+    authenticationScheme.value = "Shuttle.Access";
 
     localStorage.removeItem("shuttle-access.identity-name");
     localStorage.removeItem("shuttle-access.token");
@@ -271,6 +371,7 @@ export const useSessionStore = defineStore("session", () => {
     signInName,
     alternateSignInName,
     token,
+    authorizationHeader,
     tenant,
     tenantId,
     activePermissions,
@@ -282,6 +383,9 @@ export const useSessionStore = defineStore("session", () => {
     register,
     signIn,
     signOut,
+    signInWithAuthorizationServer,
+    completeAuthorizationServerSignIn,
+    signOutOfAuthorizationServer,
     oauth,
     hasSession,
     hasPermission,
