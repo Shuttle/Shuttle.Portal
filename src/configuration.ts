@@ -15,6 +15,7 @@ try {
       return {
         VITE_ACCESS_API_URL: import.meta.env.VITE_ACCESS_API_URL,
         VITE_ACCESS_CLIENT_ID: import.meta.env.VITE_ACCESS_CLIENT_ID,
+        VITE_ACCESS_USE_AUTHORIZATION_SERVER: import.meta.env.VITE_ACCESS_USE_AUTHORIZATION_SERVER,
         VITE_RECALL_API_URL: import.meta.env.VITE_RECALL_API_URL,
         VITE_WORKFLOW_API_URL: import.meta.env.VITE_WORKFLOW_API_URL,
         VITE_ABACUS_API_URL: import.meta.env.VITE_ABACUS_API_URL,
@@ -110,8 +111,12 @@ const getConfiguration = (): Configuration => {
     getAccessClientId() {
       return values?.VITE_ACCESS_CLIENT_ID || "shuttle-portal";
     },
+    // the Portal signs in with its own form unless it is set to sign in through the authorization server
     isAuthorizationServerEnabled() {
-      return !!this.getAuthorizationServerIssuer();
+      return (
+        values?.VITE_ACCESS_USE_AUTHORIZATION_SERVER?.toLowerCase() === "true" &&
+        !!this.getAuthorizationServerIssuer()
+      );
     },
     isDebugging() {
       return import.meta.env.DEV;

@@ -102,6 +102,7 @@ export type Env = {
   VITE_ABACUS_API_URL?: string;
   VITE_ACCESS_CLIENT_ID?: string;
   VITE_ACCESS_API_URL: string;
+  VITE_ACCESS_USE_AUTHORIZATION_SERVER?: string;
   VITE_RECALL_API_URL?: string;
   VITE_WORKFLOW_API_URL?: string;
 };

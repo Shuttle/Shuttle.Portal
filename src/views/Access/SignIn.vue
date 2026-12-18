@@ -164,15 +164,6 @@ const signIn = async () => {
       return;
     }
 
-    if (sessionResponse.result === "SecondFactorEnrolmentRequired") {
-      snackbarStore.add({
-        message: t("authenticator-enrolment-required", { identityName: state.identityName }),
-        type: "error",
-      });
-
-      return;
-    }
-
     if (!sessionResponse.session && codeRequired.value) {
       // the password is checked again with every code; repeated failures lock the identity name out
       state.oneTimeCode = "";

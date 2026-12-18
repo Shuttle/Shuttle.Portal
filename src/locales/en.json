@@ -9,7 +9,7 @@
     "swap-primary-name": "Are you sure that you want to swap this alternate name with the primary name?",
     "title": "Confirmation",
     "new-secret": "The current secret stops working once the new secret has been processed. Continue?",
-    "remove-authenticator": "Remove the authenticator of this identity?  It can sign in with its password alone until it registers a new authenticator (or, where a second factor is required, it has to register one at its next sign-in)."
+    "remove-authenticator": "Remove the authenticator of this identity?  It can sign in with its password alone until it registers a new authenticator from its profile."
   },
   "_messages": {
     "deferred-cleared": "The deferral of {count} projection(s) has been cleared.",
@@ -322,7 +322,6 @@
   "authenticator-code": "Authenticator code",
   "authenticator-code-hint": "Enter the 6-digit code from your authenticator app, or a recovery code.",
   "authenticator-description": "Two-step verification asks for a code from an authenticator app (e.g. Microsoft Authenticator, Google Authenticator or 1Password) after your password.",
-  "authenticator-enrolment-required": "A second factor is required for '{identityName}'.  Sign in through the Shuttle Access sign-in page to set up an authenticator.",
   "authenticator-not-registered": "No authenticator has been registered.",
   "authenticator-registered-at": "Registered at {registeredAt}; {count} recovery code(s) remaining.",
   "authenticator-secret": "Cannot scan the code?  Enter this key in the app:",
