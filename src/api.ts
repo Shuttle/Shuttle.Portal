@@ -27,7 +27,17 @@ const configure = (
     (response) => response,
     (error) => {
       if (error.response?.status === 401) {
-        router.push({ name: "sign-in" });
+        // the session has expired or was removed: sign in again and return to where the user was
+        useSessionStore().signOut();
+
+        const current = router.currentRoute.value;
+
+        if (current.name !== "sign-in") {
+          router.push({
+            name: "sign-in",
+            query: { returnPath: current.fullPath },
+          });
+        }
 
         return error;
       }

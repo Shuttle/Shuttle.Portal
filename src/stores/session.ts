@@ -59,11 +59,22 @@ export const useSessionStore = defineStore("session", () => {
 
     try {
       if (identityName.value && token.value) {
-        return await signIn({
+        const sessionResponse = await signIn({
           identityName: identityName.value,
           token: token.value,
         });
+
+        // the stored token was refused (the session expired or was removed): it is not a session any longer
+        if (!sessionResponse.session) {
+          signOut();
+        }
+
+        return sessionResponse;
       }
+    } catch (error) {
+      signOut();
+
+      throw error;
     } finally {
       isInitialized.value = true;
     }

@@ -17,7 +17,7 @@
 import { mdiShieldAccountOutline } from "@mdi/js";
 import { onMounted } from "vue";
 import { useI18n } from "vue-i18n";
-import router from "@/router";
+import router, { getReturnPath } from "@/router";
 import { useDrawerStore } from "@/stores/drawer";
 import { useSessionStore } from "@/stores/session";
 import { useSnackbarStore } from "@/stores/snackbar";
@@ -36,11 +36,14 @@ onMounted(async () => {
     const state = await sessionStore.completeAuthorizationServerSignIn();
 
     if (!sessionStore.tenantId && sessionStore.tenants.length > 1) {
-      router.replace({ name: "tenant-selection" });
+      router.replace({
+        name: "tenant-selection",
+        query: { returnPath: getReturnPath(state.returnPath) },
+      });
       return;
     }
 
-    router.replace(state.returnPath ?? { name: "dashboard" });
+    router.replace(getReturnPath(state.returnPath) ?? { name: "dashboard" });
   } catch (error: any) {
     useSnackbarStore().add({
       message: t("exceptions.sign-in-failed", {

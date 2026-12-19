@@ -35,8 +35,10 @@
           <v-btn v-if="sessionStore.systemTenantActive" :icon="mdiDomain" size="x-small" @click.stop="tenants(item)" />
           <v-btn v-if="sessionStore.hasPermission(Permissions.Identities.Manage)" :icon="mdiTagMultipleOutline"
             size="x-small" @click.stop="names(item)" />
-          <v-btn v-if="sessionStore.hasPermission(Permissions.Identities.Register)" :icon="mdiKey" size="x-small"
-            @click.stop="password(item)" />
+          <v-btn v-if="sessionStore.hasPermission(Permissions.Identities.Register)" :icon="mdiLoginVariant"
+            size="x-small" v-tooltip="t('sign-in-methods')" @click.stop="signInMethods(item)" />
+          <v-btn v-if="allowsPassword(item) && sessionStore.hasPermission(Permissions.Identities.Register)"
+            :icon="mdiKey" size="x-small" @click.stop="password(item)" />
           <v-btn v-if="item.authenticatorRegisteredAt && sessionStore.hasPermission(Permissions.Identities.Register)"
             :icon="mdiShieldOffOutline" size="x-small" v-tooltip="t('remove-authenticator')"
             @click.stop="removeAuthenticator(item)" />
@@ -51,6 +53,12 @@
             v-tooltip="`${t('copy-to-clipboard')}: ${item.name}`" />
           <s-btn-edit v-if="sessionStore.hasPermission(Permissions.Identities.Manage)" @click.stop="rename(item)"
             class="flex-none" />
+        </div>
+      </template>
+      <template v-slot:item.signInMethods="{ item }">
+        <div class="flex flex-wrap gap-1">
+          <v-chip v-for="method in signInMethodItems(item)" :key="method" size="small" variant="tonal">{{ method }}
+          </v-chip>
         </div>
       </template>
       <template v-slot:item.registered="{ item }">
@@ -130,7 +138,9 @@ import {
   mdiDomain,
   mdiTagMultipleOutline,
   mdiShieldOffOutline,
+  mdiLoginVariant,
 } from "@mdi/js";
+import { SignInMethod } from "@/enums";
 import { useDebounceFn } from "@vueuse/core";
 import { useDateFormatter } from "@/composables/useDateFormatter";
 import { useSecureTableHeaders } from "@/composables/useSecureTableHeaders";
@@ -212,8 +222,9 @@ const headers = useSecureTableHeaders([
     value: "description",
   },
   {
-    title: t("generated-password"),
-    value: "generatedPassword",
+    title: t("sign-in-methods"),
+    key: "signInMethods",
+    value: (item: any) => signInMethodItems(item).join(", "),
     cellProps: {
       class: "p-2",
     },
@@ -331,6 +342,27 @@ const alternateNameItems = (identity: Identity) => {
   ];
 };
 
+const signInMethodTitles = [
+  { value: SignInMethod.Password, title: t("sign-in-method-password") },
+  { value: SignInMethod.OAuth, title: t("sign-in-method-oauth") },
+  { value: SignInMethod.OpenId, title: t("sign-in-method-openid") },
+];
+
+// identities registered before the sign-in methods existed allow all of them but Password
+const signInMethodFlags = (identity: Identity) => {
+  return identity.signInMethods ?? SignInMethod.Existing;
+};
+
+const signInMethodItems = (identity: Identity) => {
+  return signInMethodTitles
+    .filter((item) => (signInMethodFlags(identity) & item.value) === item.value)
+    .map((item) => item.title);
+};
+
+const allowsPassword = (identity: Identity) => {
+  return (signInMethodFlags(identity) & SignInMethod.Password) === SignInMethod.Password;
+};
+
 const rowProps = () => {
   return {
     class: {
@@ -439,6 +471,10 @@ const tenants = (item: Identity) => {
 
 const password = (item: Identity) => {
   router.push({ name: "identity-password", params: { id: item.id } });
+};
+
+const signInMethods = (item: Identity) => {
+  router.push({ name: "identity-sign-in-methods", params: { id: item.id } });
 };
 
 const names = (item: Identity) => {

@@ -43,10 +43,12 @@
 import { mdiCheckCircle, mdiChevronRight, mdiDomain, mdiMagnify } from "@mdi/js";
 import { computed, ref } from "vue";
 import { useSessionStore } from "@/stores/session";
-import router from "@/router";
+import router, { getReturnPath } from "@/router";
+import { useRoute } from "vue-router";
 import type { Tenant } from "@/portal";
 
 const sessionStore = useSessionStore();
+const route = useRoute();
 
 const searchThreshold = 6;
 const search = ref("");
@@ -71,6 +73,6 @@ const getInitials = (name: string) => {
 const select = async (tenant: Tenant) => {
   sessionStore.selectTenantId(tenant.id);
 
-  router.push({ name: "dashboard" });
+  router.push(getReturnPath(route.query.returnPath) ?? { name: "dashboard" });
 };
 </script>

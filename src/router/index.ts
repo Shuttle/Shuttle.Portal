@@ -72,6 +72,14 @@ const routes: Array<RouteRecordRaw> = [
         },
       },
       {
+        path: "/identities/:id/sign-in-methods",
+        name: "identity-sign-in-methods",
+        component: () => import("../views/Access/IdentitySignInMethods.vue"),
+        meta: {
+          permission: Permissions.Identities.Register,
+        },
+      },
+      {
         path: "/identities/:id/roles",
         name: "identity-roles",
         component: () => import("../views/Access/IdentityRoles.vue"),
@@ -518,6 +526,18 @@ const routes: Array<RouteRecordRaw> = [
   },
 ];
 
+// Holds the return path while signing in through an external (OAuth) provider.
+export const oauthReturnPathKey = "shuttle-access.oauth-return-path";
+
+// Only a path within the Portal is returned to (never another origin).
+export const getReturnPath = (value: unknown): string | undefined => {
+  const returnPath = Array.isArray(value) ? value[0]?.toString() : value?.toString();
+
+  return returnPath?.startsWith("/") && !returnPath.startsWith("//")
+    ? returnPath
+    : undefined;
+};
+
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes,
@@ -534,10 +554,25 @@ router.beforeEach(async (to) => {
         message: error.toString(),
         type: "error",
       });
-      if (!window.location.pathname.startsWith("/sign-in")) {
-        router.push({ path: "/sign-in" });
+      if (to.name !== "sign-in") {
+        return { name: "sign-in", query: { returnPath: to.fullPath } };
       }
     }
+  }
+
+  if (
+    (!!to.meta.permission || !!to.meta.authenticated) &&
+    !sessionStore.isAuthenticated &&
+    to.name !== "sign-in"
+  ) {
+    // signed in, but no tenant selected yet
+    if (sessionStore.hasSession()) {
+      return { name: "tenant-selection", query: { returnPath: to.fullPath } };
+    }
+
+    // no session (never signed in, or it expired / was removed): returned to after signing in again (e.g. after a
+    // reload when signing in through the authorization server, since its tokens are held in memory only)
+    return { name: "sign-in", query: { returnPath: to.fullPath } };
   }
 
   if (
@@ -550,16 +585,6 @@ router.beforeEach(async (to) => {
     });
 
     return false;
-  }
-
-  if (
-    !!to.meta.authenticated &&
-    !sessionStore.isAuthenticated &&
-    to.name !== "sign-in"
-  ) {
-    // returned to after signing in through the authorization server (e.g. after a reload, since its tokens are held
-    // in memory only)
-    return { name: "sign-in", query: { returnPath: to.fullPath } };
   }
 });
 

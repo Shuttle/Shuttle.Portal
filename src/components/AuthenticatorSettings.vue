@@ -50,6 +50,9 @@
           }}</v-btn>
       </div>
     </template>
+    <template v-else-if="authenticator && authenticator.available === false">
+      <div class="text-body-2">{{ t("authenticator-unavailable") }}</div>
+    </template>
     <template v-else-if="authenticator">
       <div class="text-body-2 mb-4">{{ t("authenticator-not-registered") }}</div>
       <div class="flex justify-end">

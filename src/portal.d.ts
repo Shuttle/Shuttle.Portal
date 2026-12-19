@@ -57,6 +57,7 @@ export type ConfirmationResult = {
 };
 
 export type Authenticator = {
+  available?: boolean;
   recoveryCodesRemaining: number;
   registeredAt?: Date | null;
 };
@@ -211,14 +212,22 @@ export type Identity = {
   dateActivated?: Date | null;
   dateRegistered: Date;
   description?: string;
-  generatedPassword: string;
   id: string;
   name: string;
   registeredBy: string;
   roles: IdentityRole[] | undefined;
   tenants: IdentityTenant[] | undefined;
+  signInMethods?: number;
+  externalLogins?: IdentityExternalLogin[];
   tab?: string;
   roleTenantFilter?: string;
+};
+
+export type IdentityExternalLogin = {
+  linkedAt: Date;
+  method: number;
+  provider: string;
+  subject: string;
 };
 
 export type IdentityRole = {
@@ -232,6 +241,7 @@ export type IdentitySpecification = {
   ids: string[];
   nameMatch: string;
   shouldIncludeAlternateNames: boolean;
+  shouldIncludeExternalLogins?: boolean;
   shouldIncludePermissions: boolean;
   shouldIncludeRoles: boolean;
   shouldIncludeTenants: boolean;
@@ -301,6 +311,7 @@ export type RegisterIdentity = {
   name: string;
   description: string;
   password: string;
+  signInMethods?: number;
 };
 
 export type RegisterPermission = {

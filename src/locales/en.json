@@ -9,7 +9,10 @@
     "swap-primary-name": "Are you sure that you want to swap this alternate name with the primary name?",
     "title": "Confirmation",
     "new-secret": "The current secret stops working once the new secret has been processed. Continue?",
-    "remove-authenticator": "Remove the authenticator of this identity?  It can sign in with its password alone until it registers a new authenticator from its profile."
+    "remove-authenticator": "Remove the authenticator of this identity?  It can sign in with its password alone until it registers a new authenticator from its profile.",
+    "remove-password-sign-in": "Without password sign-in the password of this identity is cleared, its authenticator is removed and its sessions end.  Continue?",
+    "remove-sign-in-method": "Removing a sign-in method ends the sessions of this identity.  Continue?",
+    "unlink-external-login": "Unlink this login?  The account can no longer sign in as this identity (unless it is linked again), and the sessions of this identity end."
   },
   "_messages": {
     "deferred-cleared": "The deferral of {count} projection(s) has been cleared.",
@@ -35,7 +38,8 @@
     "working": "Please wait until the current operation completes and then try again.",
     "authenticator-registered": "The authenticator has been registered.",
     "authenticator-removed": "The authenticator has been removed.",
-    "recovery-codes-registered": "New recovery codes have been issued; the previous codes no longer work."
+    "recovery-codes-registered": "New recovery codes have been issued; the previous codes no longer work.",
+    "sign-in-method-required": "At least one sign-in method is required."
   },
   "_system-messages": {
     "alert-button-tooltip": "There are issues on this page"
@@ -178,7 +182,6 @@
   "find-in-results": "Find in loaded results…",
   "from-date-completed-inclusive": "From date completed (inclusive)",
   "from-date-registered-inclusive": "From date registered (inclusive)",
-  "generated-password": "Generated password",
   "id": "Id",
   "identities": "Identities",
   "identity": "Identity",
@@ -332,5 +335,17 @@
   "remove-authenticator": "Remove authenticator",
   "set-up-authenticator": "Set up authenticator",
   "verify": "Verify",
-  "close": "Close"
+  "close": "Close",
+  "authenticator-unavailable": "An authenticator is the second step of signing in with a password, which this identity does not use: the provider that it signs in with applies its own two-step verification.",
+  "external-logins": "External logins",
+  "linked": "Linked",
+  "method": "Method",
+  "provider": "Provider",
+  "sign-in-method-oauth": "OAuth provider",
+  "sign-in-method-openid": "OpenID Connect token",
+  "sign-in-method-password": "Password",
+  "sign-in-method-password-hint": "Turning this off clears the password and removes the authenticator.",
+  "sign-in-methods": "Sign-in methods",
+  "subject": "Subject",
+  "unlink": "Unlink"
 }

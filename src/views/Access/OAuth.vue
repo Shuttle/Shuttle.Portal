@@ -19,7 +19,7 @@ import { ref } from "vue";
 import { useSnackbarStore } from "@/stores/snackbar";
 import { useSessionStore } from "@/stores/session";
 import { useI18n } from "vue-i18n";
-import router from "@/router";
+import router, { getReturnPath, oauthReturnPathKey } from "@/router";
 import { useRoute } from "vue-router";
 
 const { t } = useI18n({ useScope: "global" });
@@ -32,6 +32,12 @@ onMounted(async () => {
   const sessionStore = useSessionStore();
   const route = useRoute();
 
+  const returnPath = getReturnPath(sessionStorage.getItem(oauthReturnPathKey));
+
+  sessionStorage.removeItem(oauthReturnPathKey);
+
+  const signInRoute = { name: "sign-in", query: { returnPath } };
+
   if (!!route.query.error) {
     snackbarStore.add({
       message: t("exceptions.oauth-error", {
@@ -40,7 +46,7 @@ onMounted(async () => {
       type: "error",
     });
 
-    router.push({ name: "sign-in" });
+    router.push(signInRoute);
 
     return;
   }
@@ -64,16 +70,16 @@ onMounted(async () => {
         type: "error",
       });
 
-      router.push({ name: "sign-in" });
+      router.push(signInRoute);
       return;
     }
 
     if ((sessionResponse.tenants?.length ?? 0) > 1) {
-      router.push({ name: "tenant-selection" });
+      router.push({ name: "tenant-selection", query: { returnPath } });
       return;
     }
 
-    router.push({ name: "dashboard" });
+    router.push(returnPath ?? { name: "dashboard" });
   } catch (error: any) {
     snackbarStore.add({
       message:
@@ -85,7 +91,7 @@ onMounted(async () => {
       type: "error",
     });
 
-    router.push({ name: "sign-in" });
+    router.push(signInRoute);
   } finally {
     busy.value = false;
   }

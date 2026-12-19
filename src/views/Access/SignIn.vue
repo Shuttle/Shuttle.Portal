@@ -82,7 +82,7 @@ import { useValidation } from "@/composables/useValidation";
 import { useSnackbarStore } from "@/stores/snackbar";
 import { useSessionStore } from "@/stores/session";
 import { useI18n } from "vue-i18n";
-import router from "@/router";
+import router, { getReturnPath, oauthReturnPathKey } from "@/router";
 import { useRoute } from "vue-router";
 import { accessApi } from "@/api";
 import configuration from "@/configuration";
@@ -177,11 +177,14 @@ const signIn = async () => {
     }
 
     if ((sessionResponse.tenants?.length ?? 0) > 1) {
-      router.push({ name: "tenant-selection" });
+      router.push({
+        name: "tenant-selection",
+        query: { returnPath: getReturnPath(route.query.returnPath) },
+      });
       return;
     }
 
-    router.push({ name: "dashboard" });
+    router.push(getReturnPath(route.query.returnPath) ?? { name: "dashboard" });
   } catch (error: any) {
     snackbarStore.add({
       message:
@@ -206,6 +209,15 @@ const oauthAuthenticate = async (provider: string) => {
     const redirectUri = encodeURIComponent(`${window.location.protocol}//${window.location.hostname}${window.location.port ? ':' + window.location.port : ''}/oauth`)
     const response = await accessApi.get(`v1/oauth/authenticate/${provider}/Access?redirectUri=${redirectUri}`);
 
+    // the redirect URI must match the one registered with the provider, so the return path is held for the round trip
+    const returnPath = getReturnPath(route.query.returnPath);
+
+    if (returnPath) {
+      sessionStorage.setItem(oauthReturnPathKey, returnPath);
+    } else {
+      sessionStorage.removeItem(oauthReturnPathKey);
+    }
+
     window.location.replace(response?.data?.authorizationUrl);
   } catch (error: any) {
     snackbarStore.add({
@@ -222,10 +234,8 @@ const signInWithAuthorizationServer = async () => {
   busy.value = true;
 
   try {
-    const returnPath = route.query.returnPath?.toString();
-
     await sessionStore.signInWithAuthorizationServer(
-      returnPath?.startsWith("/") && !returnPath.startsWith("//") ? returnPath : undefined,
+      getReturnPath(route.query.returnPath),
     );
   } catch (error: any) {
     busy.value = false;

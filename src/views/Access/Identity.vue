@@ -49,6 +49,7 @@ import { required } from "@vuelidate/validators";
 import { useValidation } from "@/composables/useValidation";
 import { accessApi } from "@/api";
 import type { RegisterIdentity } from "@/portal";
+import { SignInMethod } from "@/enums";
 import { useDrawerStore } from "@/stores/drawer";
 import { useSnackbarStore } from "@/stores/snackbar";
 
@@ -101,6 +102,8 @@ const submit = async () => {
       description: state.description,
       password: state.password,
       activated: true,
+      // without any sign-in methods an identity may not sign in with a password, so a password has to allow it
+      signInMethods: state.password ? SignInMethod.All : undefined,
     });
 
     useSnackbarStore().requestSent();
