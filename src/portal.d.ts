@@ -19,12 +19,9 @@ export type Configuration = {
   isRecallAvailable: () => boolean;
   isWorkflowAvailable: () => boolean;
   isModuleEnabled: (name: string) => boolean;
-  isAccessPasswordAuthenticationAllowed: () => boolean;
-  // the Shuttle.Access authorization server, when it is enabled: the Portal then signs in with the authorization code
-  // flow (with PKCE) instead of posting credentials
+  // the Shuttle.Access authorization server: the Portal signs in with the authorization code flow (with PKCE)
   getAuthorizationServerIssuer: () => string;
   getAccessClientId: () => string;
-  isAuthorizationServerEnabled: () => boolean;
   isDebugging: () => boolean;
   getApiUrl: (api: Api, path: string) => string;
   accessSystemTenantId: string;
@@ -71,14 +68,6 @@ export type AuthenticatorSetup = {
   uri: string;
 };
 
-export type Credentials = {
-  identityName: string;
-  oneTimeCode?: string;
-  token?: string;
-  password?: string;
-  tenantId?: string;
-};
-
 export type DashboardItem = {
   route: string;
   title: string;
@@ -103,7 +92,6 @@ export type Env = {
   VITE_ABACUS_API_URL?: string;
   VITE_ACCESS_CLIENT_ID?: string;
   VITE_ACCESS_API_URL: string;
-  VITE_ACCESS_USE_AUTHORIZATION_SERVER?: string;
   VITE_RECALL_API_URL?: string;
   VITE_WORKFLOW_API_URL?: string;
 };
@@ -260,11 +248,6 @@ export type NavigationItem = {
   icon?: string;
 };
 
-export type OAuthData = {
-  code: string;
-  state: string;
-};
-
 export type Permission = {
   id: string;
   name: string;
@@ -328,7 +311,6 @@ export type RegisterTenant = {
 };
 
 export type AccessServerConfiguration = {
-  allowPasswordAuthentication: boolean;
   authorizationServerIssuer?: string | null;
   systemTenantId: string;
 };
@@ -371,14 +353,6 @@ export type SessionSpecification = {
 
 export type RecoveryCodes = {
   codes: string[];
-};
-
-export type SessionResponse = {
-  session?: Session;
-  registrationRequested: boolean;
-  result: string;
-  token: string | null;
-  tenants: Tenant[];
 };
 
 export type Argument = {

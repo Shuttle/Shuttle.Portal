@@ -74,7 +74,6 @@ import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
 import { useTheme } from "vuetify";
 import type { NavigationItem } from "@/portal";
-import { accessApi } from "@/api";
 import { useDrawerStore } from "@/stores/drawer";
 import configuration from "@/configuration";
 import SessionProfileDrawer from "@/components/SessionProfileDrawer.vue";
@@ -183,28 +182,11 @@ const signIn = () => {
 };
 
 const signOut = async () => {
-  if (configuration.isAuthorizationServerEnabled()) {
-    drawerStore.showNavigationDrawer = false;
-    drawerStore.showProfileDrawer = false;
-    drawerStore.showSessionProfileDrawer = false;
-
-    // ends the session on the authorization server (signing out everywhere) and returns to the Portal
-    await sessionStore.signOutOfAuthorizationServer();
-
-    return;
-  }
-
-  try {
-    await accessApi.delete("v1/sessions/self");
-  } catch {
-    // ignore
-  }
-
-  sessionStore.signOut();
   drawerStore.showNavigationDrawer = false;
   drawerStore.showProfileDrawer = false;
   drawerStore.showSessionProfileDrawer = false;
 
-  signIn();
+  // ends the session on the authorization server (signing out everywhere) and returns to the Portal
+  await sessionStore.signOutOfAuthorizationServer();
 };
 </script>

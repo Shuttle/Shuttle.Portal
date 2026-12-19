@@ -98,11 +98,6 @@ const routes: Array<RouteRecordRaw> = [
     ],
   },
   {
-    path: "/oauth",
-    name: "oauth",
-    component: () => import("../views/Access/OAuth.vue"),
-  },
-  {
     path: "/password/:id",
     name: "password",
     props: true,
@@ -525,9 +520,6 @@ const routes: Array<RouteRecordRaw> = [
     },
   },
 ];
-
-// Holds the return path while signing in through an external (OAuth) provider.
-export const oauthReturnPathKey = "shuttle-access.oauth-return-path";
 
 // Only a path within the Portal is returned to (never another origin).
 export const getReturnPath = (value: unknown): string | undefined => {

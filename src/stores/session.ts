@@ -5,23 +5,13 @@ import { defineStore } from "pinia";
 import { ref, computed } from "vue";
 import configuration from "@/configuration";
 import { i18n } from "@/i18n";
-import type {
-  Credentials,
-  OAuthData,
-  SessionPermission,
-  Session,
-  SessionResponse,
-  Tenant,
-} from "@/portal";
-
-type AuthenticationScheme = "Shuttle.Access" | "Bearer";
+import type { SessionPermission, Session, Tenant } from "@/portal";
 
 export const useSessionStore = defineStore("session", () => {
   const isInitialized = ref(false);
   const identityName = ref<string | null>();
   const signInName = ref<string | null>();
   const token = ref<string | null>();
-  const authenticationScheme = ref<AuthenticationScheme>("Shuttle.Access");
   const tenantId = ref<string | null>();
   const sessionPermissions = ref<SessionPermission[]>([]);
   const tenants = ref<Tenant[]>([]);
@@ -31,15 +21,15 @@ export const useSessionStore = defineStore("session", () => {
   });
 
   const authorizationHeader = computed(() => {
-    return authenticationScheme.value === "Bearer"
-      ? `Bearer ${token.value}`
-      : `Shuttle.Access token=${token.value}`;
+    return `Bearer ${token.value}`;
   });
 
   const status = computed(() => {
     return isAuthenticated.value ? "signed-in" : "not-signed-in";
   });
 
+  // Tokens are held in memory only, so there is nothing to restore: the sign-in page redirects to the authorization
+  // server, which signs in again at once while its own sign-in is remembered.
   const initialize = async () => {
     if (isInitialized.value) {
       return;
@@ -47,122 +37,16 @@ export const useSessionStore = defineStore("session", () => {
 
     tenantId.value = localStorage.getItem("shuttle-access.tenant-id");
 
-    if (configuration.isAuthorizationServerEnabled()) {
-      // tokens are held in memory only, so there is nothing to restore: the sign-in page redirects to the
-      // authorization server, which signs in again at once while its own sign-in is remembered
-      isInitialized.value = true;
-      return;
-    }
+    // left behind by the former Portal sign-in, which kept its session token in web storage
+    localStorage.removeItem("shuttle-access.identity-name");
+    localStorage.removeItem("shuttle-access.token");
 
-    identityName.value = localStorage.getItem("shuttle-access.identity-name");
-    token.value = localStorage.getItem("shuttle-access.token");
-
-    try {
-      if (identityName.value && token.value) {
-        const sessionResponse = await signIn({
-          identityName: identityName.value,
-          token: token.value,
-        });
-
-        // the stored token was refused (the session expired or was removed): it is not a session any longer
-        if (!sessionResponse.session) {
-          signOut();
-        }
-
-        return sessionResponse;
-      }
-    } catch (error) {
-      signOut();
-
-      throw error;
-    } finally {
-      isInitialized.value = true;
-    }
-  };
-
-  const register = (sessionResponse: SessionResponse) => {
-    if (
-      !sessionResponse ||
-      !sessionResponse.session ||
-      (!sessionResponse.token && sessionResponse.result !== "Renewed")
-    ) {
-      throw Error(i18n.global.t("_messages.invalid-session"));
-    }
-
-    localStorage.setItem(
-      "shuttle-access.identity-name",
-      sessionResponse.session.identityName,
-    );
-
-    if (sessionResponse.token) {
-      localStorage.setItem("shuttle-access.token", sessionResponse.token);
-      token.value = sessionResponse.token;
-    }
-
-    identityName.value = sessionResponse.session.identityName;
-    signInName.value = sessionResponse.session.signInName || null;
-    tenants.value = sessionResponse.tenants;
-
-    if (tenants.value.length == 1) {
-      selectTenantId(tenants.value[0].id);
-    }
-
-    sessionPermissions.value = sessionResponse.session.permissions;
-  };
-
-  const signIn = async (credentials: Credentials): Promise<SessionResponse> => {
-    if (
-      !credentials ||
-      !credentials.identityName ||
-      !(credentials.password || credentials.token)
-    ) {
-      throw new Error(i18n.global.t("_messages.missing-credentials"));
-    }
-
-    const { data: sessionResponse } = await accessApi.post<SessionResponse>(
-      "v1/sessions",
-      {
-        identityName: credentials.identityName,
-        password: credentials.password,
-        oneTimeCode: credentials.oneTimeCode,
-        token: credentials.token,
-      },
-    );
-
-    if (!sessionResponse) {
-      throw new Error("Invalid response data.");
-    }
-
-    if (sessionResponse.session) {
-      register(sessionResponse);
-    }
-
-    return sessionResponse;
+    isInitialized.value = true;
   };
 
   const selectTenantId = (id: string) => {
     tenantId.value = id;
     localStorage.setItem("shuttle-access.tenant-id", id);
-  };
-
-  const oauth = async (oauthData: OAuthData): Promise<SessionResponse> => {
-    if (!oauthData || !oauthData.state || !oauthData.code) {
-      throw new Error(i18n.global.t("_messages.oauth-missing-data"));
-    }
-
-    const { data: sessionResponse } = await accessApi.get<SessionResponse>(
-      `v1/oauth/session/${oauthData.state}/${oauthData.code}`,
-    );
-
-    if (!sessionResponse) {
-      throw new Error("Invalid response data.");
-    }
-
-    register(sessionResponse);
-
-    isInitialized.value = true;
-
-    return sessionResponse;
   };
 
   let userManagerEventsAdded = false;
@@ -179,7 +63,6 @@ export const useSessionStore = defineStore("session", () => {
       throw Error(i18n.global.t("_messages.invalid-session"));
     }
 
-    authenticationScheme.value = "Bearer";
     token.value = user.access_token;
     identityName.value = session.identityName;
     signInName.value = session.signInName || null;
@@ -249,11 +132,6 @@ export const useSessionStore = defineStore("session", () => {
     signInName.value = undefined;
     token.value = undefined;
     tenantId.value = undefined;
-    authenticationScheme.value = "Shuttle.Access";
-
-    localStorage.removeItem("shuttle-access.identity-name");
-    localStorage.removeItem("shuttle-access.token");
-
     sessionPermissions.value = [];
   };
 
@@ -392,13 +270,10 @@ export const useSessionStore = defineStore("session", () => {
     tenants,
     systemTenantActive,
     initialize,
-    register,
-    signIn,
     signOut,
     signInWithAuthorizationServer,
     completeAuthorizationServerSignIn,
     signOutOfAuthorizationServer,
-    oauth,
     hasSession,
     hasPermission,
     hasTenantPermission,

@@ -14,8 +14,8 @@ let userManager: UserManager | undefined;
 // The Shuttle.Access authorization server: authorization code flow with PKCE.  Tokens are kept in memory only (never
 // in web storage), so a reload signs in again — silently, while the sign-in on the issuer's origin is remembered.
 export const getUserManager = (): UserManager => {
-  if (!configuration.isAuthorizationServerEnabled()) {
-    throw new Error("The Shuttle.Access authorization server is not enabled.");
+  if (!configuration.getAuthorizationServerIssuer()) {
+    throw new Error("The Shuttle.Access server does not have an authorization server issuer: enable 'AuthorizationServer' in its configuration.");
   }
 
   if (!userManager) {

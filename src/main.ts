@@ -12,10 +12,8 @@ registerPlugins(app);
 
 const sessionStore = useSessionStore();
 
-if (
-  window.location.pathname === "/" ||
-  window.location.pathname === "/sign-in"
-) {
+// `/sign-in` is left to the router as it is, so that its query (`returnPath`, `error`) is kept
+if (window.location.pathname === "/") {
   router.push({
     path: sessionStore.isAuthenticated ? "/dashboard" : "/sign-in",
   });
