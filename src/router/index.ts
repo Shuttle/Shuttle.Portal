@@ -263,6 +263,22 @@ const routes: Array<RouteRecordRaw> = [
     ],
   },
   {
+    path: "/tenant-access-grants",
+    name: "tenant-access-grants",
+    component: () => import("../views/Access/TenantAccessGrants.vue"),
+    meta: {
+      permission: Permissions.TenantAccessGrants.View,
+    },
+  },
+  {
+    path: "/tenant-access-log",
+    name: "tenant-access-log",
+    component: () => import("../views/Access/TenantAccessLog.vue"),
+    meta: {
+      permission: Permissions.TenantAccessGrants.View,
+    },
+  },
+  {
     path: "/tenant-selection",
     name: "tenant-selection",
     component: () => import("../views/Access/TenantSelection.vue"),

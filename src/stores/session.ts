@@ -149,7 +149,7 @@ export const useSessionStore = defineStore("session", () => {
   // managing an identity's roles) is restricted to callers currently working in the system tenant.  Viewing
   // identities/sessions/permissions remains available from any tenant (permissions in particular must stay
   // viewable everywhere, since assigning them to a role happens from within that role's own tenant); tenants are
-  // only ever visible from the system tenant.  This is checked against the permission being *asked for*, not
+  // only ever visible from the system tenant, as is the access that has been given to them.  This is checked against the permission being *asked for*, not
   // against how it happens to be granted (a wildcard such as "access://*" would otherwise slip straight past a
   // check keyed on the granted permission's own name).
   const systemTenantOnlyPrefixes = [
@@ -157,6 +157,7 @@ export const useSessionStore = defineStore("session", () => {
     "access://identities/",
     "access://sessions/",
     "access://permissions/",
+    "access://tenant-access-grants/",
   ];
   const systemTenantViewablePermissions = [
     "access://identities/view",

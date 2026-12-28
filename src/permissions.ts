@@ -28,6 +28,10 @@ const Permissions = {
     Remove: "access://sessions/remove",
     View: "access://sessions/view",
   },
+  TenantAccessGrants: {
+    Manage: "access://tenant-access-grants/manage",
+    View: "access://tenant-access-grants/view",
+  },
   Tenants: {
     Manage: "access://tenants/manage",
     Register: "access://tenants/register",

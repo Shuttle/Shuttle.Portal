@@ -12,7 +12,8 @@
     "remove-authenticator": "Remove the authenticator of this identity?  It can sign in with its password alone until it registers a new authenticator from its profile.",
     "remove-password-sign-in": "Without password sign-in the password of this identity is cleared, its authenticator is removed and its sessions end.  Continue?",
     "remove-sign-in-method": "Removing a sign-in method ends the sessions of this identity.  Continue?",
-    "unlink-external-login": "Unlink this login?  The account can no longer sign in as this identity (unless it is linked again), and the sessions of this identity end."
+    "unlink-external-login": "Unlink this login?  The account can no longer sign in as this identity (unless it is linked again), and the sessions of this identity end.",
+    "revoke-tenant-access": "Are you sure that you want to revoke this access?  It ends immediately, and cannot be restored."
   },
   "_messages": {
     "deferred-cleared": "The deferral of {count} projection(s) has been cleared.",
@@ -131,6 +132,29 @@
     "client-consent-type": {
       "1": "Implicit",
       "2": "Explicit"
+    },
+    "tenant-access-grant-status": {
+      "1": "Requested",
+      "2": "Lapsed",
+      "3": "Declined",
+      "4": "Active",
+      "5": "Expired",
+      "6": "Revoked"
+    },
+    "tenant-access-outcome": {
+      "1": "Allowed",
+      "2": "Denied",
+      "3": "Allowed without a grant"
+    },
+    "emergency-access-category": {
+      "1": "Security",
+      "2": "Availability",
+      "3": "Fault",
+      "4": "Legal"
+    },
+    "emergency-access-review-outcome": {
+      "1": "Justified",
+      "2": "Not justified"
     }
   },
   "abandon": "Abandon",
@@ -338,5 +362,41 @@
   "sign-in-method-password-hint": "Turning this off clears the password and removes the authenticator.",
   "sign-in-methods": "Sign-in methods",
   "subject": "Subject",
-  "unlink": "Unlink"
+  "unlink": "Unlink",
+  "access-type": "Access",
+  "access-type-read": "Read only",
+  "access-type-write": "Read and change",
+  "accessed-at": "Accessed at",
+  "accessed-by": "Accessed by",
+  "awaiting-review": "Awaiting review",
+  "category": "Category",
+  "declined": "Declined",
+  "duration-hours": "Duration (hours)",
+  "emergency": "Emergency",
+  "emergency-unapproved": "Emergency, started without approval",
+  "filters-used": "Filters used",
+  "given": "Given",
+  "lapses-at": "Lapses at",
+  "legal-basis": "Legal basis",
+  "legal-basis-confirmed-by": "Legal basis confirmed by",
+  "notification-released": "Tenant notified",
+  "notification-withheld": "The tenant may not be told about this access.",
+  "outcome": "Outcome",
+  "reason": "Reason",
+  "record-ids": "Records",
+  "records": "Records",
+  "requested": "Requested",
+  "review-due-at": "Review due at",
+  "review-notes": "Review notes",
+  "reviewed": "Reviewed",
+  "revoke": "Revoke",
+  "revoked": "Revoked",
+  "scope": "Scope",
+  "tenant-access-grants": "Tenant access",
+  "tenant-access-log": "Tenant access log",
+  "ticket": "Ticket",
+  "value-by": "{value} by {name}",
+  "view-access-log": "View the access log",
+  "log-access-read": "Read",
+  "log-access-write": "Change"
 }

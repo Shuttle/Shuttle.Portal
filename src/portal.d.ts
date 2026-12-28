@@ -434,6 +434,86 @@ export type Tenant = {
   administratorIdentityName?: string;
 };
 
+export type TenantAccessGrant = {
+  id: string;
+  tenantId: string;
+  tenantName: string;
+  type: number;
+  status: number;
+  application: string;
+  ticketReference: string;
+  reason: string;
+  scopes: string[];
+  isWriteAllowed: boolean;
+  durationHours: number;
+  requestedAt?: string;
+  requestedBy?: string;
+  lapsesAt?: string;
+  grantedAt?: string;
+  grantedBy?: string;
+  expiresAt?: string;
+  declinedAt?: string;
+  declinedBy?: string;
+  revokedAt?: string;
+  revokedBy?: string;
+  category?: number;
+  isUnapproved: boolean;
+  internal?: TenantAccessGrantInternal;
+};
+
+// Only for the system tenant: the tenant itself may not see this.
+export type TenantAccessGrantInternal = {
+  isNotificationWithheld: boolean;
+  legalBasis?: string;
+  legalBasisConfirmedBy?: string;
+  notificationReleasedAt?: string;
+  notificationReleasedBy?: string;
+  reviewDueAt?: string;
+  reviewedAt?: string;
+  reviewedBy?: string;
+  reviewOutcome?: number;
+  reviewNotes?: string;
+};
+
+export type TenantAccessGrantSpecification = {
+  tenantId?: string;
+  application: string;
+  shouldIncludeInactive: boolean;
+  shouldIncludeInternal: boolean;
+  isOutstanding: boolean;
+  maximumRows: number;
+};
+
+export type TenantAccessLog = {
+  id: string;
+  accessedAt: string;
+  tenantId: string;
+  tenantName: string;
+  application: string;
+  tenantAccessGrantId?: string;
+  ticketReference?: string;
+  identityId: string;
+  identityName: string;
+  operation: string;
+  scope?: string;
+  isWrite: boolean;
+  outcome: number;
+  filterNames: string[];
+  recordIds: string[];
+  recordCount?: number;
+};
+
+export type TenantAccessLogSpecification = {
+  tenantId?: string;
+  application: string;
+  tenantAccessGrantId?: string;
+  outcome?: number;
+  accessedAtFromInclusive?: string;
+  accessedAtToExclusive?: string;
+  shouldIncludeInternal: boolean;
+  pageSize: number;
+};
+
 export type TenantSpecification = {
   name?: string;
   nameMatch?: string;
