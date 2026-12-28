@@ -6,6 +6,7 @@ import configuration from "./configuration";
 import router from "./router";
 
 const configure = (
+  name: string,
   api: AxiosInstance,
   { attachTenantHeader }: { attachTenantHeader: boolean },
 ): AxiosInstance => {
@@ -48,7 +49,7 @@ const configure = (
         message:
           error.response?.data ||
           error.response?.statusText ||
-          "(unknown communication/network error)",
+          `${name}: (unknown communication/network error)`,
         type: "error",
       });
 
@@ -60,16 +61,19 @@ const configure = (
 };
 
 const abacusApi = configure(
+  "Abacus",
   axios.create({ baseURL: configuration.getAbacusUrl() }),
   { attachTenantHeader: false },
 );
 
 const accessApi = configure(
+  "Access",
   axios.create({ baseURL: configuration.getAccessUrl() }),
   { attachTenantHeader: true },
 );
 
 const recallApi = configure(
+  "Recall",
   axios.create({ baseURL: configuration.getRecallUrl() }),
   { attachTenantHeader: false },
 );
@@ -85,6 +89,7 @@ recallApi.interceptors.request.use((config) => {
 });
 
 const workflowApi = configure(
+  "Workflow",
   axios.create({ baseURL: configuration.getWorkflowUrl() }),
   { attachTenantHeader: false },
 );
