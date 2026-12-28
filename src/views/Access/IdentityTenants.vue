@@ -87,14 +87,12 @@ const items = computed(() => {
   const result: TenantItem[] = [];
 
   identityTenants.value.forEach((item: any) => {
-    result.push(
-      reactive({
-        tenantId: item.id,
-        tenantName: item.name,
-        active: true,
-        working: false,
-      }),
-    );
+    result.push({
+      tenantId: item.id,
+      tenantName: item.name,
+      active: true,
+      working: false,
+    });
   });
 
   tenants.value
@@ -102,14 +100,12 @@ const items = computed(() => {
       return !result.some((r) => r.tenantId == item.id);
     })
     .forEach((item: any) => {
-      result.push(
-        reactive({
-          tenantId: item.id,
-          tenantName: item.name,
-          active: false,
-          working: false,
-        }),
-      );
+      result.push({
+        tenantId: item.id,
+        tenantName: item.name,
+        active: false,
+        working: false,
+      });
     });
 
   // Selected tenants are listed first, each group in alphabetical order of tenant name.
@@ -119,7 +115,8 @@ const items = computed(() => {
       (a.tenantName ?? "").localeCompare(b.tenantName ?? "", undefined, { sensitivity: "base" }),
   );
 
-  return result;
+  // Items become reactive only after sorting; otherwise the computed tracks `active` and a toggle rebuilds the list.
+  return result.map((item) => reactive(item));
 });
 
 const refresh = async () => {

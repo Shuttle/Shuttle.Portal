@@ -88,7 +88,7 @@ export type RoleItem = {
   working: boolean;
 };
 
-const items = computed(() => {
+const allItems = computed(() => {
   const result: RoleItem[] = [];
 
   identityRoles.value
@@ -98,16 +98,14 @@ const items = computed(() => {
         item.tenantId === sessionStore.tenantId,
     )
     .forEach((item: any) => {
-      result.push(
-        reactive({
-          roleId: item.id,
-          roleName: item.name,
-          tenantId: item.tenantId,
-          tenantName: item.tenantName,
-          active: true,
-          working: false,
-        }),
-      );
+      result.push({
+        roleId: item.id,
+        roleName: item.name,
+        tenantId: item.tenantId,
+        tenantName: item.tenantName,
+        active: true,
+        working: false,
+      });
     });
 
   roles.value
@@ -115,16 +113,14 @@ const items = computed(() => {
       return !result.some((r) => r.roleId == item.id);
     })
     .forEach((item: any) => {
-      result.push(
-        reactive({
-          roleId: item.id,
-          roleName: item.name,
-          tenantId: item.tenantId,
-          tenantName: item.tenantName,
-          active: false,
-          working: false,
-        }),
-      );
+      result.push({
+        roleId: item.id,
+        roleName: item.name,
+        tenantId: item.tenantId,
+        tenantName: item.tenantName,
+        active: false,
+        working: false,
+      });
     });
 
   // Selected roles are listed first, each group in alphabetical order of role name (tenant name as a tie-breaker).
@@ -135,10 +131,16 @@ const items = computed(() => {
       (a.tenantName ?? "").localeCompare(b.tenantName ?? "", undefined, { sensitivity: "base" }),
   );
 
-  return sessionStore.systemTenantActive && tenantFilter.value
-    ? result.filter((item) => item.tenantId === tenantFilter.value)
-    : result;
+  // Items become reactive only after sorting; otherwise the computed tracks `active` and a toggle rebuilds the list.
+  return result.map((item) => reactive(item));
 });
+
+// Filtered separately so that changing the tenant filter does not discard toggled state.
+const items = computed(() =>
+  sessionStore.systemTenantActive && tenantFilter.value
+    ? allItems.value.filter((item) => item.tenantId === tenantFilter.value)
+    : allItems.value,
+);
 
 const refresh = async () => {
   busy.value = true;
@@ -173,7 +175,7 @@ const refresh = async () => {
 };
 
 const workingItems = computed(() => {
-  return items.value.filter((item) => {
+  return allItems.value.filter((item) => {
     return item.working;
   });
 });
@@ -183,7 +185,7 @@ const workingCount = computed(() => {
 });
 
 const getRoleAssignment = (id: string): RoleItem | undefined => {
-  return items.value.find((item) => item.roleId === id);
+  return allItems.value.find((item) => item.roleId === id);
 };
 
 const getWorkingRoles = async () => {

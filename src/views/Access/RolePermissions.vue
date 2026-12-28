@@ -130,13 +130,11 @@ const items: ComputedRef<PermissionItem[]> = computed(() => {
   const result: PermissionItem[] = [];
 
   rolePermissions.value.forEach((item) => {
-    result.push(
-      reactive({
-        ...item,
-        active: true,
-        working: false,
-      }),
-    );
+    result.push({
+      ...item,
+      active: true,
+      working: false,
+    });
   });
 
   permissions.value
@@ -144,13 +142,11 @@ const items: ComputedRef<PermissionItem[]> = computed(() => {
       return !result.some((r) => r.id == item.id);
     })
     .forEach((item: PermissionItem) => {
-      result.push(
-        reactive({
-          ...item,
-          active: false,
-          working: false,
-        }),
-      );
+      result.push({
+        ...item,
+        active: false,
+        working: false,
+      });
     });
 
   const active = t("active");
@@ -185,7 +181,8 @@ const items: ComputedRef<PermissionItem[]> = computed(() => {
       (a.name ?? "").localeCompare(b.name ?? "", undefined, { sensitivity: "base" }),
   );
 
-  return result;
+  // Items become reactive only after sorting; otherwise the computed tracks `active` and a toggle rebuilds the list.
+  return result.map((item) => reactive(item));
 });
 
 const refresh = async () => {

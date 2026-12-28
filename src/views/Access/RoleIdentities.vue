@@ -101,18 +101,16 @@ const items: ComputedRef<IdentityItem[]> = computed(() => {
   }
 
   identities.value.forEach((identity) => {
-    result.push(
-      reactive({
-        id: identity.id,
-        name: identity.name,
-        description: identity.description,
-        active: (role.value!.identities ?? []).some(
-          (item) => item.id == identity.id,
-        ),
-        activeOnToggle: false,
-        working: false,
-      }),
-    );
+    result.push({
+      id: identity.id,
+      name: identity.name,
+      description: identity.description,
+      active: (role.value!.identities ?? []).some(
+        (item) => item.id == identity.id,
+      ),
+      activeOnToggle: false,
+      working: false,
+    });
   });
 
   // Selected identities are listed first, each group in alphabetical order of identity name.
@@ -122,7 +120,8 @@ const items: ComputedRef<IdentityItem[]> = computed(() => {
       (a.name ?? "").localeCompare(b.name ?? "", undefined, { sensitivity: "base" }),
   );
 
-  return result;
+  // Items become reactive only after sorting; otherwise the computed tracks `active` and a toggle rebuilds the list.
+  return result.map((item) => reactive(item));
 });
 
 const refresh = async () => {
