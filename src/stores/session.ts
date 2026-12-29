@@ -145,7 +145,7 @@ export const useSessionStore = defineStore("session", () => {
     );
   });
 
-  // Identities, tenants, sessions and permissions are not owned by any one tenant, so managing them (unlike, say,
+  // Identities, tenants, sessions, permissions and schedules are not owned by any one tenant, so managing them (unlike, say,
   // managing an identity's roles) is restricted to callers currently working in the system tenant.  Viewing
   // identities/sessions/permissions remains available from any tenant (permissions in particular must stay
   // viewable everywhere, since assigning them to a role happens from within that role's own tenant); tenants are
@@ -158,6 +158,7 @@ export const useSessionStore = defineStore("session", () => {
     "access://sessions/",
     "access://permissions/",
     "access://tenant-access-grants/",
+    "scheduling://schedules/",
   ];
   const systemTenantViewablePermissions = [
     "access://identities/view",

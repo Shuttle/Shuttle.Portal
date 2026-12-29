@@ -28,7 +28,7 @@
       </template>
       <template v-slot:header.action="">
         <s-strip>
-          <s-btn-add @click="show()"></s-btn-add>
+          <s-btn-add :permission="Permissions.Schedules.Manage" @click="show()"></s-btn-add>
         </s-strip>
       </template>
       <template v-slot:item.action="{ item }">
@@ -57,6 +57,7 @@ import { describeDateRange, type TimePrecision } from "@/composables/useDateRang
 import { useFilterBar, type FilterDefinition } from "@/composables/useFilterBar";
 import { useFindInResults } from "@/composables/useFindInResults";
 import { useSecureTableHeaders } from "@/composables/useSecureTableHeaders";
+import Permissions from "@/permissions";
 import type { Schedule, ScheduleSpecification } from "@/portal";
 import { useConfirmationStore } from "@/stores/confirmation";
 import { useDrawerStore } from "@/stores/drawer";
@@ -142,6 +143,7 @@ const headers = useSecureTableHeaders([
     headerProps: {
       class: "w-1",
     },
+    permission: Permissions.Schedules.Manage,
     filterable: false,
   },
   {

@@ -43,6 +43,10 @@ const Permissions = {
   Projections: {
     View: "recall://default/projections",
   },
+  Schedules: {
+    Manage: "scheduling://schedules/manage",
+    View: "scheduling://schedules/view",
+  },
   Workflow: {
     Processes: {
       Manage: "workflow://processes/manage",

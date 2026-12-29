@@ -103,6 +103,7 @@ const map: NavigationItem[] = [
     section: "scheduling",
     to: "/scheduling/schedules",
     title: "schedules",
+    permission: Permissions.Schedules.View,
     icon: mdiCalendarClockOutline,
   },
   {
