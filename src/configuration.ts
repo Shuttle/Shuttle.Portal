@@ -16,6 +16,7 @@ try {
         VITE_ACCESS_API_URL: import.meta.env.VITE_ACCESS_API_URL,
         VITE_ACCESS_CLIENT_ID: import.meta.env.VITE_ACCESS_CLIENT_ID,
         VITE_RECALL_API_URL: import.meta.env.VITE_RECALL_API_URL,
+        VITE_SCHEDULING_API_URL: import.meta.env.VITE_SCHEDULING_API_URL,
         VITE_WORKFLOW_API_URL: import.meta.env.VITE_WORKFLOW_API_URL,
         VITE_ABACUS_API_URL: import.meta.env.VITE_ABACUS_API_URL,
       };
@@ -56,6 +57,11 @@ const getConfiguration = (): Configuration => {
         ? `${values.VITE_RECALL_API_URL}${values.VITE_RECALL_API_URL.endsWith("/") ? "" : "/"}`
         : "";
     },
+    getSchedulingUrl() {
+      return isOk && values.VITE_SCHEDULING_API_URL
+        ? `${values.VITE_SCHEDULING_API_URL}${values.VITE_SCHEDULING_API_URL.endsWith("/") ? "" : "/"}`
+        : "";
+    },
     getWorkflowUrl() {
       return isOk && values.VITE_WORKFLOW_API_URL
         ? `${values.VITE_WORKFLOW_API_URL}${values.VITE_WORKFLOW_API_URL.endsWith("/") ? "" : "/"}`
@@ -72,6 +78,9 @@ const getConfiguration = (): Configuration => {
     isRecallAvailable() {
       return isOk && !!values.VITE_RECALL_API_URL;
     },
+    isSchedulingAvailable() {
+      return isOk && !!values.VITE_SCHEDULING_API_URL;
+    },
     isWorkflowAvailable() {
       return isOk && !!values.VITE_WORKFLOW_API_URL;
     },
@@ -85,6 +94,9 @@ const getConfiguration = (): Configuration => {
         }
         case "recall": {
           return this.isRecallAvailable();
+        }
+        case "scheduling": {
+          return this.isSchedulingAvailable();
         }
         case "workflow": {
           return this.isWorkflowAvailable();
@@ -123,6 +135,9 @@ const getConfiguration = (): Configuration => {
         }
         case Api.Recall: {
           return buildApiUrl(this.getRecallUrl(), path);
+        }
+        case Api.Scheduling: {
+          return buildApiUrl(this.getSchedulingUrl(), path);
         }
         case Api.Workflow: {
           return buildApiUrl(this.getWorkflowUrl(), path);

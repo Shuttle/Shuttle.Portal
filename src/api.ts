@@ -88,10 +88,16 @@ recallApi.interceptors.request.use((config) => {
   return config;
 });
 
+const schedulingApi = configure(
+  "Scheduling",
+  axios.create({ baseURL: configuration.getSchedulingUrl() }),
+  { attachTenantHeader: false },
+);
+
 const workflowApi = configure(
   "Workflow",
   axios.create({ baseURL: configuration.getWorkflowUrl() }),
   { attachTenantHeader: false },
 );
 
-export { abacusApi, accessApi, recallApi, workflowApi };
+export { abacusApi, accessApi, recallApi, schedulingApi, workflowApi };

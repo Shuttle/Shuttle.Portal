@@ -13,10 +13,12 @@ export type Configuration = {
   getAbacusUrl: () => string;
   getAccessUrl: () => string;
   getRecallUrl: () => string;
+  getSchedulingUrl: () => string;
   getWorkflowUrl: () => string;
   isAbacusAvailable: () => boolean;
   isAccessAvailable: () => boolean;
   isRecallAvailable: () => boolean;
+  isSchedulingAvailable: () => boolean;
   isWorkflowAvailable: () => boolean;
   isModuleEnabled: (name: string) => boolean;
   // the Shuttle.Access authorization server: the Portal signs in with the authorization code flow (with PKCE)
@@ -93,6 +95,7 @@ export type Env = {
   VITE_ACCESS_CLIENT_ID?: string;
   VITE_ACCESS_API_URL: string;
   VITE_RECALL_API_URL?: string;
+  VITE_SCHEDULING_API_URL?: string;
   VITE_WORKFLOW_API_URL?: string;
 };
 
@@ -303,6 +306,13 @@ export type RegisterPermission = {
   status: number;
 };
 
+export type RegisterSchedule = {
+  id?: string;
+  name: string;
+  cronExpression: string;
+  inboxWorkQueueUri?: string | null;
+};
+
 export type RegisterTenant = {
   id?: string;
   name: string;
@@ -425,6 +435,21 @@ export type TestRunResult = {
   result: number;
   logLines: { indent: number; text: string }[];
   results: { algorithmName: string; value: number; depth: number }[];
+};
+
+export type Schedule = {
+  id: string;
+  name: string;
+  cronExpression: string;
+  // When there is no uri the notification is published to the subscribers.
+  inboxWorkQueueUri?: string | null;
+  nextNotificationAt: string;
+};
+
+export type ScheduleSpecification = {
+  nameMatch?: string;
+  nextNotificationAtFromInclusive?: string;
+  nextNotificationAtToExclusive?: string;
 };
 
 export type Tenant = {

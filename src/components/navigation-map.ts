@@ -6,6 +6,7 @@ import {
   mdiApplicationCogOutline,
   mdiBadgeAccount,
   mdiClipboardTextClockOutline,
+  mdiCalendarClockOutline,
   mdiCogOutline,
   mdiDatabaseClockOutline,
   mdiDatabaseSyncOutline,
@@ -97,6 +98,12 @@ const map: NavigationItem[] = [
     title: "projections",
     permission: Permissions.Projections.View,
     icon: mdiDatabaseSyncOutline,
+  },
+  {
+    section: "scheduling",
+    to: "/scheduling/schedules",
+    title: "schedules",
+    icon: mdiCalendarClockOutline,
   },
   {
     section: "workflow",

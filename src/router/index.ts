@@ -312,6 +312,22 @@ const routes: Array<RouteRecordRaw> = [
     component: () => import("../views/Recall/Projections.vue"),
   },
   {
+    // The Scheduling API requires a session, but does not define any permissions.
+    path: "/scheduling/schedules",
+    name: "schedules",
+    component: () => import("../views/Scheduling/Schedules.vue"),
+    meta: { authenticated: true },
+    children: [
+      {
+        path: "schedule/:id?",
+        name: "schedule",
+        component: () => import("../views/Scheduling/Schedule.vue"),
+        props: true,
+        meta: { authenticated: true },
+      },
+    ],
+  },
+  {
     path: "/workflow/processes/:id/continue/:token",
     name: "workflow-process-continuation",
     component: () => import("../views/Workflow/ProcessContinuation.vue"),

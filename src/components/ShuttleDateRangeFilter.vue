@@ -4,7 +4,7 @@
     <div class="flex items-start gap-1 p-2">
       <div class="flex flex-wrap gap-1 min-w-0">
         <v-chip
-          v-for="preset in dateRangePresets"
+          v-for="preset in presets"
           :key="preset"
           size="small"
           variant="outlined"
@@ -89,12 +89,15 @@ type Props = {
   precision?: TimePrecision;
   // When set, the "to" model holds the exclusive end: one unit of the precision after the selected end.
   toExclusive?: boolean;
+  // The presets to offer; most of them cover past dates, which do not suit a date in the future.
+  presets?: DateRangePreset[];
 };
 
 const props = withDefaults(defineProps<Props>(), {
   max: () => new Date(),
   precision: "Day",
   toExclusive: false,
+  presets: () => dateRangePresets,
 });
 
 const { t } = useI18n({ useScope: "global" });

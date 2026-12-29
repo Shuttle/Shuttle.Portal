@@ -126,7 +126,7 @@ const items = computed(() => {
 });
 
 const sections = computed(() => {
-  const order = ["access", "abacus", "recall", "workflow"];
+  const order = ["access", "abacus", "recall", "scheduling", "workflow"];
 
   return order
     .filter((name) => configuration.isModuleEnabled(name))

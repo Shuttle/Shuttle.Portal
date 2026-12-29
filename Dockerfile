@@ -18,6 +18,9 @@ FROM nginx:stable-alpine AS production-stage
 COPY --from=build-stage /app/dist /usr/share/nginx/html
 COPY ./nginx.conf.template /etc/nginx/templates/nginx.conf.template
 
+# Optional: nginx does not start when a variable in the template has not been defined, so it defaults to empty (disabled).
+ENV VITE_SCHEDULING_API_URL=""
+
 EXPOSE 80
 
 CMD ["nginx", "-g", "daemon off;", "-c", "/etc/nginx/conf.d/nginx.conf"]

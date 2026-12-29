@@ -19,6 +19,7 @@
     "deferred-cleared": "The deferral of {count} projection(s) has been cleared.",
     "fetching-oauth-providers": "(fetching authentication providers)",
     "file-required": "File is required",
+    "invalid-guid": "A valid GUID is required.",
     "invalid-json": "Invalid JSON.",
     "invalid-session": "Invalid session.",
     "name-already-in-use": "This name is already in use.",
@@ -398,5 +399,17 @@
   "value-by": "{value} by {name}",
   "view-access-log": "View the access log",
   "log-access-read": "Read",
-  "log-access-write": "Change"
+  "log-access-write": "Change",
+  "cron-expression": "Cron expression",
+  "cron-expression-both-days": "Specify either the day of the month or the day of the week, and use '?' for the other.",
+  "cron-expression-field-count": "Five fields are required: minute, hour, day of month, month, and day of week.",
+  "cron-expression-hint": "Minute, hour, day of month, month, and day of week (1 = Sunday), e.g. '0/5 * * * *' for every 5 minutes.  Evaluated in the time zone of the server.",
+  "cron-expression-no-days": "Only one of the day of the month and the day of the week may be '?'.",
+  "inbox-work-queue-uri": "Inbox work queue URI",
+  "inbox-work-queue-uri-hint": "Notifications are sent to this queue.  Leave empty to publish them to all subscribers.",
+  "next-notification-at": "Next notification at",
+  "published-to-subscribers": "(published to subscribers)",
+  "schedule": "Schedule",
+  "schedules": "Schedules",
+  "scheduling": "Scheduling"
 }

@@ -2,6 +2,7 @@ export enum Api {
   Abacus = "ABACUS",
   Access = "ACCESS",
   Recall = "RECALL",
+  Scheduling = "SCHEDULING",
   Workflow = "WORKFLOW",
 }
 
