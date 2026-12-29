@@ -35,6 +35,7 @@ declare module 'vue' {
     ShuttleMaximumRows: typeof import('./src/components/ShuttleMaximumRows.vue')['default']
     ShuttleNavbar: typeof import('./src/components/ShuttleNavbar.vue')['default']
     ShuttleNumberInput: typeof import('./src/components/ShuttleNumberInput.vue')['default']
+    ShuttlePasswordField: typeof import('./src/components/ShuttlePasswordField.vue')['default']
     ShuttleStrip: typeof import('./src/components/ShuttleStrip.vue')['default']
     ShuttleTextField: typeof import('./src/components/ShuttleTextField.vue')['default']
     ShuttleTimePicker: typeof import('./src/components/ShuttleTimePicker.vue')['default']

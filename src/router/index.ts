@@ -312,6 +312,25 @@ const routes: Array<RouteRecordRaw> = [
     component: () => import("../views/Recall/Projections.vue"),
   },
   {
+    path: "/kluis/secrets",
+    name: "kluis-secrets",
+    component: () => import("../views/Kluis/Secrets.vue"),
+    meta: { authenticated: true },
+    children: [
+      {
+        path: "secret/:id?",
+        name: "kluis-secret",
+        component: () => import("../views/Kluis/Secret.vue"),
+        props: true,
+      },
+      {
+        path: "master-password",
+        name: "kluis-master-password",
+        component: () => import("../views/Kluis/MasterPassword.vue"),
+      },
+    ],
+  },
+  {
     path: "/scheduling/schedules",
     name: "schedules",
     component: () => import("../views/Scheduling/Schedules.vue"),

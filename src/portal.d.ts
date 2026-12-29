@@ -12,11 +12,13 @@ export type Configuration = {
   getErrorMessage: () => string;
   getAbacusUrl: () => string;
   getAccessUrl: () => string;
+  getKluisUrl: () => string;
   getRecallUrl: () => string;
   getSchedulingUrl: () => string;
   getWorkflowUrl: () => string;
   isAbacusAvailable: () => boolean;
   isAccessAvailable: () => boolean;
+  isKluisAvailable: () => boolean;
   isRecallAvailable: () => boolean;
   isSchedulingAvailable: () => boolean;
   isWorkflowAvailable: () => boolean;
@@ -94,6 +96,7 @@ export type Env = {
   VITE_ABACUS_API_URL?: string;
   VITE_ACCESS_CLIENT_ID?: string;
   VITE_ACCESS_API_URL: string;
+  VITE_KLUIS_API_URL?: string;
   VITE_RECALL_API_URL?: string;
   VITE_SCHEDULING_API_URL?: string;
   VITE_WORKFLOW_API_URL?: string;

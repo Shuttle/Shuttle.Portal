@@ -12,6 +12,7 @@ import {
   mdiDatabaseSyncOutline,
   mdiDomain,
   mdiKeyChainVariant,
+  mdiSafeSquareOutline,
   mdiLockOutline,
   mdiShield,
   mdiSitemapOutline,
@@ -84,6 +85,13 @@ const map: NavigationItem[] = [
     title: "tenant-access-log",
     permission: Permissions.TenantAccessGrants.View,
     icon: mdiClipboardTextClockOutline,
+  },
+  {
+    // every identity has a vault of its own, so no permission is required
+    section: "kluis",
+    to: "/kluis/secrets",
+    title: "secrets",
+    icon: mdiSafeSquareOutline,
   },
   {
     section: "recall",

@@ -15,6 +15,7 @@ try {
       return {
         VITE_ACCESS_API_URL: import.meta.env.VITE_ACCESS_API_URL,
         VITE_ACCESS_CLIENT_ID: import.meta.env.VITE_ACCESS_CLIENT_ID,
+        VITE_KLUIS_API_URL: import.meta.env.VITE_KLUIS_API_URL,
         VITE_RECALL_API_URL: import.meta.env.VITE_RECALL_API_URL,
         VITE_SCHEDULING_API_URL: import.meta.env.VITE_SCHEDULING_API_URL,
         VITE_WORKFLOW_API_URL: import.meta.env.VITE_WORKFLOW_API_URL,
@@ -52,6 +53,11 @@ const getConfiguration = (): Configuration => {
         ? `${values.VITE_ACCESS_API_URL}${values.VITE_ACCESS_API_URL.endsWith("/") ? "" : "/"}`
         : "";
     },
+    getKluisUrl() {
+      return isOk && values.VITE_KLUIS_API_URL
+        ? `${values.VITE_KLUIS_API_URL}${values.VITE_KLUIS_API_URL.endsWith("/") ? "" : "/"}`
+        : "";
+    },
     getRecallUrl() {
       return isOk && values.VITE_RECALL_API_URL
         ? `${values.VITE_RECALL_API_URL}${values.VITE_RECALL_API_URL.endsWith("/") ? "" : "/"}`
@@ -75,6 +81,9 @@ const getConfiguration = (): Configuration => {
     isAccessAvailable() {
       return isOk && !!values.VITE_ACCESS_API_URL;
     },
+    isKluisAvailable() {
+      return isOk && !!values.VITE_KLUIS_API_URL;
+    },
     isRecallAvailable() {
       return isOk && !!values.VITE_RECALL_API_URL;
     },
@@ -91,6 +100,9 @@ const getConfiguration = (): Configuration => {
       switch (name.toLowerCase()) {
         case "access": {
           return this.isAccessAvailable();
+        }
+        case "kluis": {
+          return this.isKluisAvailable();
         }
         case "recall": {
           return this.isRecallAvailable();
