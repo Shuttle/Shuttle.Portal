@@ -3,14 +3,37 @@ worker_processes 4;
 events { worker_connections 1024; }
 
 http {
+    server_tokens off;
+
+    # The origins of the APIs, for the content security policy.
+    map "$VITE_ACCESS_API_URL" $access_api_origin { default ""; "~^(?<access_origin>https?://[^/;\s]+)" $access_origin; }
+    map "$VITE_ABACUS_API_URL" $abacus_api_origin { default ""; "~^(?<abacus_origin>https?://[^/;\s]+)" $abacus_origin; }
+    map "$VITE_KLUIS_API_URL" $kluis_api_origin { default ""; "~^(?<kluis_origin>https?://[^/;\s]+)" $kluis_origin; }
+    map "$VITE_RECALL_API_URL" $recall_api_origin { default ""; "~^(?<recall_origin>https?://[^/;\s]+)" $recall_origin; }
+    map "$VITE_SCHEDULING_API_URL" $scheduling_api_origin { default ""; "~^(?<scheduling_origin>https?://[^/;\s]+)" $scheduling_origin; }
+    map "$VITE_WORKFLOW_API_URL" $workflow_api_origin { default ""; "~^(?<workflow_origin>https?://[^/;\s]+)" $workflow_origin; }
+
+    # The page contains the nonce of its response, so it may not be reused.
+    map $uri $page_cache_control { default ""; /index.html "no-store"; }
+
     server {
         listen 80;
         root  /usr/share/nginx/html;
         include /etc/nginx/mime.types;
 
+        # $request_id is random for each request; the page passes it on to the theme, which is an inline style element.
+        sub_filter "__CSP_NONCE__" "$request_id";
+
+        # A location with an `add_header` of its own does not inherit any of these.
+        # 'wasm-unsafe-eval' is for the key derivation (Argon2id) of the Kluis section; it does not allow `eval`.
+        add_header Content-Security-Policy "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'nonce-$request_id'; font-src 'self'; img-src 'self'; connect-src 'self' $access_api_origin $abacus_api_origin $kluis_api_origin $recall_api_origin $scheduling_api_origin $workflow_api_origin $CSP_CONNECT_SRC; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header X-Frame-Options "DENY" always;
+        add_header Referrer-Policy "no-referrer" always;
+        add_header Cache-Control $page_cache_control always;
+
         location /env {
             default_type application/json;
-            add_header Content-Type application/json;
             return 200 '{"VITE_ACCESS_API_URL":"$VITE_ACCESS_API_URL","VITE_RECALL_API_URL":"$VITE_RECALL_API_URL","VITE_ABACUS_API_URL":"$VITE_ABACUS_API_URL","VITE_KLUIS_API_URL":"$VITE_KLUIS_API_URL","VITE_SCHEDULING_API_URL":"$VITE_SCHEDULING_API_URL","VITE_WORKFLOW_API_URL":"$VITE_WORKFLOW_API_URL"}';
         }
 

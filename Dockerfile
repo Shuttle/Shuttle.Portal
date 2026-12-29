@@ -23,6 +23,10 @@ ENV VITE_KLUIS_API_URL=""
 ENV VITE_SCHEDULING_API_URL=""
 ENV VITE_WORKFLOW_API_URL=""
 
+# Optional: further origins that the content security policy has to allow connections to, separated by spaces; e.g. the
+# authorization server issuer when its origin is not that of VITE_ACCESS_API_URL.
+ENV CSP_CONNECT_SRC=""
+
 EXPOSE 80
 
 CMD ["nginx", "-g", "daemon off;", "-c", "/etc/nginx/conf.d/nginx.conf"]

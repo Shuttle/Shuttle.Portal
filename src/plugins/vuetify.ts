@@ -6,6 +6,7 @@
 
 // Styles
 import "@mdi/font/css/materialdesignicons.css";
+import "roboto-fontface/css/roboto/roboto-fontface.css";
 import "vuetify/styles";
 import { aliases, mdi } from "vuetify/iconsets/mdi-svg";
 import { createVueI18nAdapter } from "vuetify/locale/adapters/vue-i18n";
@@ -79,6 +80,10 @@ export default createVuetify({
     adapter: createVueI18nAdapter({ i18n, useI18n }),
   },
   theme: {
+    // the theme is an inline style element, which the content security policy only allows with the nonce
+    cspNonce: document.querySelector<HTMLMetaElement>(
+      'meta[property="csp-nonce"]',
+    )?.nonce,
     defaultTheme: "dark",
     themes: {
       dark: darkTheme,
