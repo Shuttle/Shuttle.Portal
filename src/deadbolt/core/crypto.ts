@@ -1,6 +1,6 @@
 import { argon2id } from "hash-wasm";
 import { fromBase64, randomBytes, toBase64, utf8, type Bytes } from "./bytes";
-import { KluisError } from "./errors";
+import { DeadboltError } from "./errors";
 
 export type WrappedKeyType = "MasterPassword" | "RecoveryKey";
 
@@ -80,10 +80,10 @@ export const open = async (
 };
 
 export const secretContext = (identityId: string, secretId: string): string =>
-  `kluis:v1:secret:${identityId.toLowerCase()}:${secretId.toLowerCase()}`;
+  `deadbolt:v1:secret:${identityId.toLowerCase()}:${secretId.toLowerCase()}`;
 
 const vaultKeyContext = (identityId: string, type: WrappedKeyType): string =>
-  `kluis:v1:vault-key:${identityId.toLowerCase()}:${type}`;
+  `deadbolt:v1:vault-key:${identityId.toLowerCase()}:${type}`;
 
 /** 160 random bits as eight groups of four characters. */
 export const generateRecoveryKey = (): string =>
@@ -106,7 +106,7 @@ export const normalizeRecoveryKey = (value: string): string => {
     result.length !== RECOVERY_KEY_LENGTH ||
     [...result].some((character) => !RECOVERY_KEY_ALPHABET.includes(character))
   ) {
-    throw new KluisError(
+    throw new DeadboltError(
       "credential",
       "The recovery key must have eight groups of four characters.",
     );
@@ -175,7 +175,7 @@ const deriveFromRecoveryKey = async (
       name: "HKDF",
       hash: "SHA-256",
       salt,
-      info: utf8("kluis:v1:recovery-key"),
+      info: utf8("deadbolt:v1:recovery-key"),
     },
     key,
     { name: "AES-GCM", length: 256 },
@@ -237,7 +237,7 @@ export const unwrapVaultKey = async (
       vaultKeyContext(identityId, wrapped.type),
     );
   } catch {
-    throw new KluisError(
+    throw new DeadboltError(
       "credential",
       wrapped.type === "MasterPassword"
         ? "The master password is not correct."

@@ -8,12 +8,12 @@ export type ErrorCode =
   | "validation";
 
 /** An error whose message can be shown to the user as it is. */
-export class KluisError extends Error {
+export class DeadboltError extends Error {
   constructor(
     readonly code: ErrorCode,
     message: string,
   ) {
     super(message);
-    this.name = "KluisError";
+    this.name = "DeadboltError";
   }
 }

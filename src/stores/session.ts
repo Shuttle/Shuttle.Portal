@@ -101,6 +101,15 @@ export const useSessionStore = defineStore("session", () => {
     await getUserManager().signinRedirect({ state });
   };
 
+  // Always shows the sign-in page of the authorization server, even when a sign-in is remembered.  There is no return
+  // path since another identity may not have access to it.
+  const signInAsDifferentIdentity = async () => {
+    await getUserManager().signinRedirect({
+      state: {} satisfies SignInState,
+      prompt: "login",
+    });
+  };
+
   // Completes the authorization code flow on the `/signin-callback` route.
   const completeAuthorizationServerSignIn = async (): Promise<SignInState> => {
     const user = await getUserManager().signinCallback();
@@ -274,6 +283,7 @@ export const useSessionStore = defineStore("session", () => {
     initialize,
     signOut,
     signInWithAuthorizationServer,
+    signInAsDifferentIdentity,
     completeAuthorizationServerSignIn,
     signOutOfAuthorizationServer,
     hasSession,

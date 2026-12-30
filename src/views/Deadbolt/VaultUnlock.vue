@@ -33,15 +33,15 @@ import { ref } from "vue";
 import { useI18n } from "vue-i18n";
 import ShuttlePasswordField from "@/components/ShuttlePasswordField.vue";
 import { useAction } from "@/composables/useAction";
-import { useKluisStore } from "@/stores/kluis";
+import { useDeadboltStore } from "@/stores/deadbolt";
 
 const emit = defineEmits<{ forgotten: [] }>();
 
 const { t } = useI18n({ useScope: "global" });
-const kluisStore = useKluisStore();
+const deadboltStore = useDeadboltStore();
 const { busy, error, run } = useAction();
 
 const masterPassword = ref("");
 
-const unlock = () => run(() => kluisStore.unlock(masterPassword.value));
+const unlock = () => run(() => deadboltStore.unlock(masterPassword.value));
 </script>

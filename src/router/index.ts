@@ -312,21 +312,21 @@ const routes: Array<RouteRecordRaw> = [
     component: () => import("../views/Recall/Projections.vue"),
   },
   {
-    path: "/kluis/secrets",
-    name: "kluis-secrets",
-    component: () => import("../views/Kluis/Secrets.vue"),
+    path: "/deadbolt/secrets",
+    name: "deadbolt-secrets",
+    component: () => import("../views/Deadbolt/Secrets.vue"),
     meta: { authenticated: true },
     children: [
       {
         path: "secret/:id?",
-        name: "kluis-secret",
-        component: () => import("../views/Kluis/Secret.vue"),
+        name: "deadbolt-secret",
+        component: () => import("../views/Deadbolt/Secret.vue"),
         props: true,
       },
       {
         path: "master-password",
-        name: "kluis-master-password",
-        component: () => import("../views/Kluis/MasterPassword.vue"),
+        name: "deadbolt-master-password",
+        component: () => import("../views/Deadbolt/MasterPassword.vue"),
       },
     ],
   },
@@ -604,6 +604,14 @@ router.beforeEach(async (to) => {
         return { name: "sign-in", query: { returnPath: to.fullPath } };
       }
     }
+  }
+
+  // tokens are held in memory only, so a reload has no identity (or tenants) to select from until signed in again
+  if (to.name === "tenant-selection" && !sessionStore.hasSession()) {
+    return {
+      name: "sign-in",
+      query: { returnPath: getReturnPath(to.query.returnPath) },
+    };
   }
 
   if (

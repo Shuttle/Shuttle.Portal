@@ -34,15 +34,30 @@
             {{ $t("result-count", 0) }}
           </div>
         </div>
+        <v-divider class="my-4"></v-divider>
+        <div class="flex flex-col gap-2">
+          <v-btn variant="text" block :prepend-icon="`svg:${mdiAccountSwitchOutline}`" :disabled="busy"
+            @click="leave(sessionStore.signInAsDifferentIdentity)">{{ $t("sign-in-as-different-identity") }}</v-btn>
+          <v-btn variant="text" block :prepend-icon="`svg:${mdiLogout}`" :disabled="busy"
+            @click="leave(sessionStore.signOutOfAuthorizationServer)">{{ $t("sign-out") }}</v-btn>
+        </div>
       </v-card-text>
     </v-card>
   </div>
 </template>
 
 <script setup lang="ts">
-import { mdiCheckCircle, mdiChevronRight, mdiDomain, mdiMagnify } from "@mdi/js";
+import {
+  mdiAccountSwitchOutline,
+  mdiCheckCircle,
+  mdiChevronRight,
+  mdiDomain,
+  mdiLogout,
+  mdiMagnify,
+} from "@mdi/js";
 import { computed, ref } from "vue";
 import { useSessionStore } from "@/stores/session";
+import { useSnackbarStore } from "@/stores/snackbar";
 import router, { getReturnPath } from "@/router";
 import { useRoute } from "vue-router";
 import type { Tenant } from "@/portal";
@@ -52,6 +67,7 @@ const route = useRoute();
 
 const searchThreshold = 6;
 const search = ref("");
+const busy = ref(false);
 
 const filteredTenants = computed(() => {
   const value = (search.value ?? "").trim().toLowerCase();
@@ -68,6 +84,22 @@ const getInitials = (name: string) => {
     .slice(0, 2)
     .map((part) => part[0]!.toUpperCase())
     .join("");
+};
+
+// both actions redirect to the authorization server, so `busy` is only reset when that fails
+const leave = async (action: () => Promise<void>) => {
+  busy.value = true;
+
+  try {
+    await action();
+  } catch (error: any) {
+    busy.value = false;
+
+    useSnackbarStore().add({
+      message: error.message ?? error.toString(),
+      type: "error",
+    });
+  }
 };
 
 const select = async (tenant: Tenant) => {

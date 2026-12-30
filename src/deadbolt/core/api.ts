@@ -1,11 +1,15 @@
 import type { WrappedKey } from "./crypto";
-import { KluisError } from "./errors";
+import { DeadboltError } from "./errors";
+
+/** The requirements for a master password. The server cannot enforce these, since it never receives one. */
+export type PasswordProfile = { minimumLength: number };
 
 export type ServerVault = {
   identityId: string;
   version: number;
   /** Empty when the vault has not been set up yet. */
   keys: WrappedKey[];
+  passwordProfile: PasswordProfile;
 };
 
 export type ServerSecret = { id: string; version: number; payload: string };
@@ -41,27 +45,30 @@ export const createApi = (
         body: body ? JSON.stringify(body) : undefined,
       });
     } catch {
-      throw new KluisError("unknown", "The Kluis server cannot be reached.");
+      throw new DeadboltError(
+        "unknown",
+        "The Deadbolt server cannot be reached.",
+      );
     }
 
     if (response.status === 401) {
-      throw new KluisError(
+      throw new DeadboltError(
         "signed-out",
         "The session has expired. Sign in again.",
       );
     }
 
     if (response.status === 409) {
-      throw new KluisError(
+      throw new DeadboltError(
         "conflict",
         "This was changed on another device. Reload and try again.",
       );
     }
 
     if (!response.ok) {
-      throw new KluisError(
+      throw new DeadboltError(
         "unknown",
-        `The Kluis server responded with status ${response.status}.`,
+        `The Deadbolt server responded with status ${response.status}.`,
       );
     }
 

@@ -1,0 +1,1 @@
+`core` is a copy of `Shuttle.Deadbolt/Shuttle.Deadbolt.Extension/src/core`. The extension and the Portal have to encrypt in exactly the same way, so changes are made there first and then copied; a test in the extension compares the two.

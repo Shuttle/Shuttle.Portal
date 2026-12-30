@@ -1,9 +1,9 @@
 import { defineStore } from "pinia";
 import { ref, watch } from "vue";
 import configuration from "@/configuration";
-import { createApi } from "@/kluis/core/api";
-import { KluisError } from "@/kluis/core/errors";
-import { createMemoryStore } from "@/kluis/core/store";
+import { createApi } from "@/deadbolt/core/api";
+import { DeadboltError } from "@/deadbolt/core/errors";
+import { createMemoryStore } from "@/deadbolt/core/store";
 import {
   AUTO_LOCK_MINUTES,
   createVaultService,
@@ -11,22 +11,22 @@ import {
   type SecretContent,
   type SecretSummary,
   type VaultStatus,
-} from "@/kluis/core/vault";
+} from "@/deadbolt/core/vault";
 import router from "@/router";
 import { useSessionStore } from "@/stores/session";
 
 // The vault of the identity that is signed in.  Encryption and decryption happen in the browser: the API only receives
 // ciphertext.  The vault key is held in memory only, so a reload locks the vault.
-export const useKluisStore = defineStore("kluis", () => {
+export const useDeadboltStore = defineStore("deadbolt", () => {
   const sessionStore = useSessionStore();
 
   const status = ref<VaultStatus>();
   const secrets = ref<SecretSummary[]>([]);
 
   const service = createVaultService({
-    api: createApi(configuration.getKluisUrl(), async () => {
+    api: createApi(configuration.getDeadboltUrl(), async () => {
       if (!sessionStore.token) {
-        throw new KluisError(
+        throw new DeadboltError(
           "signed-out",
           "The session has expired. Sign in again.",
         );
@@ -69,7 +69,7 @@ export const useKluisStore = defineStore("kluis", () => {
       if (current !== generation) {
         await service.lock();
 
-        throw new KluisError("locked", "The vault was locked.");
+        throw new DeadboltError("locked", "The vault was locked.");
       }
 
       clearTimeout(lockTimeout);
@@ -77,7 +77,7 @@ export const useKluisStore = defineStore("kluis", () => {
 
       return result;
     } catch (error) {
-      if (error instanceof KluisError) {
+      if (error instanceof DeadboltError) {
         if (error.code === "locked") {
           await lock();
         }
@@ -87,7 +87,7 @@ export const useKluisStore = defineStore("kluis", () => {
 
           router.push({
             name: "sign-in",
-            query: { returnPath: "/kluis/secrets" },
+            query: { returnPath: "/deadbolt/secrets" },
           });
         }
       }
@@ -113,6 +113,9 @@ export const useKluisStore = defineStore("kluis", () => {
     await run(() => service.unlock(masterPassword));
     await refresh();
   };
+
+  const getMinimumPasswordLength = () =>
+    run(() => service.getMinimumPasswordLength());
 
   const prepareKeys = (masterPassword: string, credential?: Credential) =>
     run(() => service.prepareKeys(masterPassword, credential));
@@ -153,6 +156,7 @@ export const useKluisStore = defineStore("kluis", () => {
     lock,
     refresh,
     unlock,
+    getMinimumPasswordLength,
     prepareKeys,
     commitKeys,
     getSecret,

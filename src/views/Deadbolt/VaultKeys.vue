@@ -30,9 +30,7 @@
     <shuttle-password-field
       v-model="masterPassword"
       :label="t('new-master-password')"
-      :hint="
-        t('master-password-minimum-length', { count: MINIMUM_PASSWORD_LENGTH })
-      "
+      :hint="t('master-password-minimum-length', { count: minimumLength })"
       persistent-hint
       autocomplete="new-password"
       class="mb-2"
@@ -94,18 +92,18 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import ShuttlePasswordField from "@/components/ShuttlePasswordField.vue";
 import { useAction } from "@/composables/useAction";
-import { MINIMUM_PASSWORD_LENGTH } from "@/kluis/core/vault";
-import { useKluisStore } from "@/stores/kluis";
+import { HARD_MINIMUM_PASSWORD_LENGTH } from "@/deadbolt/core/vault";
+import { useDeadboltStore } from "@/stores/deadbolt";
 
 const { mode } = defineProps<{ mode: "setup" | "recover" | "change" }>();
 const emit = defineEmits<{ completed: [] }>();
 
 const { t } = useI18n({ useScope: "global" });
-const kluisStore = useKluisStore();
+const deadboltStore = useDeadboltStore();
 const { busy, error, run } = useAction();
 
 const credential = ref("");
@@ -113,17 +111,24 @@ const masterPassword = ref("");
 const confirmation = ref("");
 const recoveryKey = ref("");
 const typedGroup = ref("");
+const minimumLength = ref(HARD_MINIMUM_PASSWORD_LENGTH);
+
+onMounted(() =>
+  run(async () => {
+    minimumLength.value = await deadboltStore.getMinimumPasswordLength();
+  }),
+);
 
 const canPrepare = computed(
   () =>
-    masterPassword.value.length >= MINIMUM_PASSWORD_LENGTH &&
+    masterPassword.value.length >= minimumLength.value &&
     masterPassword.value === confirmation.value &&
     (mode === "setup" || !!credential.value),
 );
 
 const prepare = () =>
   run(async () => {
-    recoveryKey.value = await kluisStore.prepareKeys(
+    recoveryKey.value = await deadboltStore.prepareKeys(
       masterPassword.value,
       mode === "setup"
         ? undefined
@@ -141,7 +146,7 @@ const prepare = () =>
 // Nothing has been stored up to here, so leaving earlier keeps the existing master password and recovery key.
 const commit = () =>
   run(async () => {
-    await kluisStore.commitKeys();
+    await deadboltStore.commitKeys();
 
     emit("completed");
   });

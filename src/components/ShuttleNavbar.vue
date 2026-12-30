@@ -29,7 +29,7 @@
       <div class="flex items-center">
         <v-switch class="mr-2" v-model="isDarkTheme" :false-icon="mdiWhiteBalanceSunny" :true-icon="mdiWeatherNight"
           hide-details />
-        <v-btn v-if="!sessionStore.isAuthenticated" :icon="mdiLogin" @click.prevent="signIn"></v-btn>
+        <v-btn v-if="!sessionStore.hasSession()" :icon="mdiLogin" @click.prevent="signIn"></v-btn>
         <v-btn v-else :icon="mdiDotsVertical" variant="text" @click.stop="
           drawerStore.showProfileDrawer = !drawerStore.showProfileDrawer
           "></v-btn>
@@ -38,7 +38,8 @@
   </v-app-bar>
   <v-navigation-drawer v-model="drawerStore.showProfileDrawer" location="right" temporary>
     <v-list>
-      <v-list-item :prepend-icon="mdiAccountCircleOutline" @click.prevent="viewProfile"
+      <v-list-item :prepend-icon="mdiAccountCircleOutline"
+        v-on="sessionStore.isAuthenticated ? { click: viewProfile } : {}"
         :title="sessionStore.identityName ?? t('(unknown)')"
         :subtitle="sessionStore.alternateSignInName ?? undefined"></v-list-item>
       <v-divider></v-divider>
@@ -129,7 +130,7 @@ const sections = computed(() => {
   const order = [
     "access",
     "abacus",
-    "kluis",
+    "deadbolt",
     "recall",
     "scheduling",
     "workflow",

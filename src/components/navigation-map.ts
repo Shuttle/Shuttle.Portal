@@ -88,8 +88,8 @@ const map: NavigationItem[] = [
   },
   {
     // every identity has a vault of its own, so no permission is required
-    section: "kluis",
-    to: "/kluis/secrets",
+    section: "deadbolt",
+    to: "/deadbolt/secrets",
     title: "secrets",
     icon: mdiSafeSquareOutline,
   },

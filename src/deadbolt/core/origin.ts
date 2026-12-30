@@ -1,4 +1,4 @@
-import { KluisError } from "./errors";
+import { DeadboltError } from "./errors";
 
 /** Only encrypted pages can be filled, apart from local development sites. */
 export const isFillableOrigin = (origin: string): boolean => {
@@ -20,7 +20,7 @@ export const normalizeOrigin = (value: string): string => {
     : `https://${trimmed}`;
 
   if (!trimmed || !URL.canParse(url) || !isFillableOrigin(url)) {
-    throw new KluisError(
+    throw new DeadboltError(
       "validation",
       "The site must be a valid https address.",
     );

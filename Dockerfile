@@ -19,7 +19,7 @@ COPY --from=build-stage /app/dist /usr/share/nginx/html
 COPY ./nginx.conf.template /etc/nginx/templates/nginx.conf.template
 
 # Optional: nginx does not start when a variable in the template has not been defined, so these default to empty (disabled).
-ENV VITE_KLUIS_API_URL=""
+ENV VITE_DEADBOLT_API_URL=""
 ENV VITE_SCHEDULING_API_URL=""
 ENV VITE_WORKFLOW_API_URL=""
 

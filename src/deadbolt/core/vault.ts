@@ -1,4 +1,4 @@
-import type { Api, ServerVault } from "./api";
+import type { Api, PasswordProfile, ServerVault } from "./api";
 import { fromBase64, toBase64, utf8, type Bytes } from "./bytes";
 import {
   generateRecoveryKey,
@@ -12,7 +12,7 @@ import {
   type WrappedKey,
   type WrappedKeyType,
 } from "./crypto";
-import { KluisError } from "./errors";
+import { DeadboltError } from "./errors";
 import { normalizeOrigin } from "./origin";
 import type { Store } from "./store";
 
@@ -61,7 +61,11 @@ const UNLOCKED = "unlocked";
 const PENDING = "pending";
 
 export const AUTO_LOCK_MINUTES = 15;
-export const MINIMUM_PASSWORD_LENGTH = 12;
+/** Applies even when the server returns a shorter minimum. */
+export const HARD_MINIMUM_PASSWORD_LENGTH = 8;
+
+const getMinimumLength = ({ minimumLength }: PasswordProfile) =>
+  Math.max(HARD_MINIMUM_PASSWORD_LENGTH, minimumLength);
 
 export type VaultService = ReturnType<typeof createVaultService>;
 
@@ -96,7 +100,7 @@ export const createVaultService = ({ api, auth, store }: Dependencies) => {
     const unlocked = await findUnlocked();
 
     if (!unlocked) {
-      throw new KluisError("locked", "The vault is locked.");
+      throw new DeadboltError("locked", "The vault is locked.");
     }
 
     await setUnlocked(unlocked.identityId, unlocked.vaultKey);
@@ -114,7 +118,7 @@ export const createVaultService = ({ api, auth, store }: Dependencies) => {
     const wrapped = vault.keys.find((item) => item.type === type);
 
     if (!wrapped) {
-      throw new KluisError("unknown", "The vault has not been set up.");
+      throw new DeadboltError("unknown", "The vault has not been set up.");
     }
 
     return unwrapVaultKey(wrapped, value, vault.identityId);
@@ -131,7 +135,7 @@ export const createVaultService = ({ api, auth, store }: Dependencies) => {
           fromBase64(payload),
           secretContext(identityId, id),
         ).catch(() => {
-          throw new KluisError(
+          throw new DeadboltError(
             "unknown",
             "A secret cannot be decrypted: it may have been tampered with.",
           );
@@ -150,7 +154,7 @@ export const createVaultService = ({ api, auth, store }: Dependencies) => {
     const secret = (await getSecrets()).find((item) => item.id === id);
 
     if (!secret) {
-      throw new KluisError("conflict", "The secret no longer exists.");
+      throw new DeadboltError("conflict", "The secret no longer exists.");
     }
 
     return secret;
@@ -174,7 +178,7 @@ export const createVaultService = ({ api, auth, store }: Dependencies) => {
       try {
         return (await api.getVault()).keys.length ? "locked" : "uninitialized";
       } catch (error) {
-        if (error instanceof KluisError && error.code === "signed-out") {
+        if (error instanceof DeadboltError && error.code === "signed-out") {
           return "signed-out";
         }
 
@@ -203,6 +207,9 @@ export const createVaultService = ({ api, auth, store }: Dependencies) => {
       await setUnlocked(vault.identityId, toBase64(vaultKey));
     },
 
+    getMinimumPasswordLength: async () =>
+      getMinimumLength((await api.getVault()).passwordProfile),
+
     /**
      * Wraps the vault key with a new master password and a new recovery key, and returns the recovery key. Nothing is
      * sent to the server until `commitKeys`, so that the user can first confirm that the recovery key was saved.
@@ -213,17 +220,21 @@ export const createVaultService = ({ api, auth, store }: Dependencies) => {
       masterPassword: string,
       credential?: Credential,
     ): Promise<string> {
-      if (masterPassword.length < MINIMUM_PASSWORD_LENGTH) {
-        throw new KluisError(
+      const vault = await api.getVault();
+      const minimumLength = getMinimumLength(vault.passwordProfile);
+
+      if (masterPassword.length < minimumLength) {
+        throw new DeadboltError(
           "validation",
-          `The master password must have at least ${MINIMUM_PASSWORD_LENGTH} characters.`,
+          `The master password must have at least ${minimumLength} characters.`,
         );
       }
 
-      const vault = await api.getVault();
-
       if (!credential && vault.keys.length) {
-        throw new KluisError("conflict", "The vault has already been set up.");
+        throw new DeadboltError(
+          "conflict",
+          "The vault has already been set up.",
+        );
       }
 
       const { identityId } = vault;
@@ -254,7 +265,7 @@ export const createVaultService = ({ api, auth, store }: Dependencies) => {
       const pending = await store.get<Pending>(PENDING);
 
       if (!pending) {
-        throw new KluisError("locked", "The vault was locked. Start again.");
+        throw new DeadboltError("locked", "The vault was locked. Start again.");
       }
 
       if (pending.version === undefined) {

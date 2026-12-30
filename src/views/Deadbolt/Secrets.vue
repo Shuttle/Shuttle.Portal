@@ -1,6 +1,6 @@
 <template>
   <s-container
-    v-if="kluisStore.status !== 'unlocked'"
+    v-if="deadboltStore.status !== 'unlocked'"
     size="medium"
     show-border
   >
@@ -13,11 +13,11 @@
       :text="error"
     />
     <v-progress-linear v-if="busy" indeterminate />
-    <v-btn v-else-if="!kluisStore.status" variant="tonal" @click="refresh">{{
+    <v-btn v-else-if="!deadboltStore.status" variant="tonal" @click="refresh">{{
       t("refresh")
     }}</v-btn>
-    <VaultKeys v-if="kluisStore.status === 'uninitialized'" mode="setup" />
-    <template v-if="kluisStore.status === 'locked'">
+    <VaultKeys v-if="deadboltStore.status === 'uninitialized'" mode="setup" />
+    <template v-if="deadboltStore.status === 'locked'">
       <VaultKeys v-if="recovering" mode="recover">
         <template #actions>
           <v-btn variant="text" @click="recovering = false">{{
@@ -36,14 +36,14 @@
           :prepend-icon="mdiLockOutline"
           variant="tonal"
           size="small"
-          @click="kluisStore.lock()"
+          @click="deadboltStore.lock()"
           >{{ t("lock") }}</v-btn
         >
         <v-btn
           :prepend-icon="mdiKeyChange"
           variant="tonal"
           size="small"
-          @click="router.push({ name: 'kluis-master-password' })"
+          @click="router.push({ name: 'deadbolt-master-password' })"
           >{{ t("change-master-password") }}</v-btn
         >
       </s-strip>
@@ -112,10 +112,10 @@ import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 import { useAction } from "@/composables/useAction";
 import { useFindInResults } from "@/composables/useFindInResults";
-import type { SecretSummary } from "@/kluis/core/vault";
+import type { SecretSummary } from "@/deadbolt/core/vault";
 import { useConfirmationStore } from "@/stores/confirmation";
 import { useDrawerStore } from "@/stores/drawer";
-import { useKluisStore } from "@/stores/kluis";
+import { useDeadboltStore } from "@/stores/deadbolt";
 import VaultKeys from "./VaultKeys.vue";
 import VaultUnlock from "./VaultUnlock.vue";
 
@@ -124,15 +124,15 @@ const route = useRoute();
 const router = useRouter();
 const confirmationStore = useConfirmationStore();
 const drawerStore = useDrawerStore();
-const kluisStore = useKluisStore();
-const { secrets } = storeToRefs(kluisStore);
+const deadboltStore = useDeadboltStore();
+const { secrets } = storeToRefs(deadboltStore);
 const { busy, error, run } = useAction();
 
 const recovering = ref(false);
 const copiedId = ref<string>();
 
 const title = computed(() => {
-  switch (kluisStore.status) {
+  switch (deadboltStore.status) {
     case "uninitialized": {
       return t("set-up-vault");
     }
@@ -140,7 +140,7 @@ const title = computed(() => {
       return t(recovering.value ? "recover-vault" : "unlock-vault");
     }
     default: {
-      return t("kluis");
+      return t("deadbolt");
     }
   }
 });
@@ -162,15 +162,15 @@ const headers = [
 
 const { search, displayedItems } = useFindInResults(secrets, headers);
 
-const refresh = () => run(kluisStore.refresh);
+const refresh = () => run(deadboltStore.refresh);
 
 const show = (item?: SecretSummary) => {
-  router.push({ name: "kluis-secret", params: { id: item?.id } });
+  router.push({ name: "deadbolt-secret", params: { id: item?.id } });
 };
 
 const copy = (item: SecretSummary) =>
   run(async () => {
-    const { password } = await kluisStore.getSecret(item.id);
+    const { password } = await deadboltStore.getSecret(item.id);
 
     await navigator.clipboard.writeText(password);
 
@@ -186,12 +186,12 @@ const remove = async (item: SecretSummary) => {
     return;
   }
 
-  await run(() => kluisStore.removeSecret(item.id));
+  await run(() => deadboltStore.removeSecret(item.id));
 };
 
 // the drawer shows a decrypted secret, so it closes when the vault locks
 watch(
-  () => kluisStore.status,
+  () => deadboltStore.status,
   (status) => {
     recovering.value = false;
 
@@ -199,10 +199,10 @@ watch(
       search.value = "";
 
       if (
-        route.name === "kluis-secret" ||
-        route.name === "kluis-master-password"
+        route.name === "deadbolt-secret" ||
+        route.name === "deadbolt-master-password"
       ) {
-        router.replace({ name: "kluis-secrets" });
+        router.replace({ name: "deadbolt-secrets" });
       }
     }
   },
@@ -211,8 +211,8 @@ watch(
 
 onMounted(() => {
   drawerStore.initialize({
-    refresh: kluisStore.refresh,
-    parentPath: "/kluis/secrets",
+    refresh: deadboltStore.refresh,
+    parentPath: "/deadbolt/secrets",
   });
 
   refresh();

@@ -58,15 +58,15 @@ import { useI18n } from "vue-i18n";
 import ShuttlePasswordField from "@/components/ShuttlePasswordField.vue";
 import { useAction } from "@/composables/useAction";
 import { useValidation } from "@/composables/useValidation";
-import type { SecretContent } from "@/kluis/core/vault";
+import type { SecretContent } from "@/deadbolt/core/vault";
 import { useDrawerStore } from "@/stores/drawer";
-import { useKluisStore } from "@/stores/kluis";
+import { useDeadboltStore } from "@/stores/deadbolt";
 
 const props = defineProps<{ id?: string }>();
 
 const { t } = useI18n({ useScope: "global" });
 const drawerStore = useDrawerStore();
-const kluisStore = useKluisStore();
+const deadboltStore = useDeadboltStore();
 const { busy, error, run } = useAction();
 
 const existing = ref<{ id: string; version: number }>();
@@ -91,7 +91,7 @@ const submit = () =>
       return;
     }
 
-    await kluisStore.saveSecret({ ...state }, existing.value);
+    await deadboltStore.saveSecret({ ...state }, existing.value);
     await drawerStore.close(false);
   });
 
@@ -99,7 +99,7 @@ onMounted(() => {
   const { id } = props;
 
   // a locked vault closes the drawer
-  if (!id || kluisStore.status !== "unlocked") {
+  if (!id || deadboltStore.status !== "unlocked") {
     return;
   }
 
@@ -108,7 +108,7 @@ onMounted(() => {
       version,
       id: secretId,
       ...content
-    } = await kluisStore.getSecret(id);
+    } = await deadboltStore.getSecret(id);
 
     Object.assign(state, content);
     existing.value = { id: secretId, version };
