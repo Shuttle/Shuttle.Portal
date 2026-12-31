@@ -108,8 +108,9 @@ permission. Actions on the content of an expanded row (e.g. removing a redirect 
 
 - The status of a record is the `StatusSwitch` in the last column of the list, which is on while the record is active. It is never a field in
   a form or a button. Its header has a `key` and `showEmpty: true`, so that the cards always show it.
-- The page supplies the request in `save`, since the APIs differ (e.g. `PATCH .../status` with `1` and `2` for clients and permissions, but `1` and `0` for
-  tenants), and that function also updates the record once the change has been processed. The switch keeps its position when `save` fails.
+- The page supplies the request in `save`, since the APIs differ (e.g. `PATCH .../status` with `1` and `2` in Shuttle.Access). Look
+  up the values in the domain of the API, since an undefined value may be accepted without any effect. That function also updates the
+  record once the change has been processed. The switch keeps its position when `save` fails.
 - Pass a `confirmation` text when deactivating has consequences, `disabled` when the record can no longer be changed, and the `Manage`
   permission of the record.
 - Check that the list still returns a record that has been deactivated, since it can otherwise not be activated again.

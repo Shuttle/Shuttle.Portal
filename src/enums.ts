@@ -32,8 +32,8 @@ export enum ClientStatus {
 }
 
 export enum TenantStatus {
-  Inactive = 0,
   Active = 1,
+  Disabled = 2,
 }
 
 export enum TenantAccessGrantStatus {

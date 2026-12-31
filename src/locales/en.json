@@ -132,8 +132,8 @@
   "edit": "Edit",
   "enums": {
     "tenant-status": {
-      "0": "Disabled",
-      "1": "Active"
+      "1": "Active",
+      "2": "Disabled"
     },
     "client-type": {
       "1": "Public",

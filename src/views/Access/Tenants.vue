@@ -22,7 +22,7 @@
     </template>
     <template #item.status="{ item }">
       <StatusSwitch :active="item.status === TenantStatus.Active" :permission="Permissions.Tenants.Manage"
-        :save="(active) => setStatus(item, active ? TenantStatus.Active : TenantStatus.Inactive)" />
+        :save="(active) => setStatus(item, active ? TenantStatus.Active : TenantStatus.Disabled)" />
     </template>
   </s-list-view>
   <router-view v-if="isManaging" />
