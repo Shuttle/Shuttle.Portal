@@ -8,7 +8,7 @@
     <s-text-field v-model="state.description" :label="t('description')" class="mb-2" />
     <s-strip reverse>
       <s-btn-alert type="submit" :disabled="busy" :loading="busy" :validation="validation">
-        {{ t(canContinue ? "save-and-continue" : "save") }}
+        {{ t("save") }}
       </s-btn-alert>
     </s-strip>
   </s-form>
