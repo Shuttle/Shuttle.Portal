@@ -3,7 +3,9 @@ import { createRouter, createWebHistory } from "vue-router";
 import { useSessionStore } from "@/stores/session";
 import { useSnackbarStore } from "@/stores/snackbar";
 import Permissions from "../permissions";
+import type { RequiredPermissions } from "@/portal";
 import { i18n } from "@/i18n";
+import { getRecordRoutes } from "./records";
 import Dashboard from "../views/Dashboard.vue";
 
 const routes: Array<RouteRecordRaw> = [
@@ -33,68 +35,55 @@ const routes: Array<RouteRecordRaw> = [
         name: "identity",
         component: () => import("../views/Access/Identity.vue"),
         meta: {
-          permission: Permissions.Identities.Manage,
-        },
-      },
-      {
-        path: "password/:id",
-        name: "identity-password",
-        props: true,
-        component: () => import("../views/Access/Password.vue"),
-        meta: {
           permission: Permissions.Identities.Register,
         },
       },
-      {
-        path: "identity/:id/description",
-        name: "identity-description",
-        component: () => import("../views/Access/IdentityDescription.vue"),
-        props: true,
-        meta: {
-          permission: Permissions.Identities.Manage,
+      ...getRecordRoutes({
+        name: "identity",
+        component: () => import("../views/Access/IdentityManagement.vue"),
+        permissions: {
+          View: Permissions.Identities.View,
+          // roles can be assigned from within any tenant, whereas everything else requires the system tenant
+          Manage: { tenantPermission: Permissions.Identities.Manage },
         },
-      },
-      {
-        path: "identity/:id/rename",
-        name: "identity-rename",
-        component: () => import("../views/Access/IdentityRename.vue"),
-        props: true,
-        meta: {
-          permission: Permissions.Identities.Manage,
-        },
-      },
-      {
-        path: "/identities/:id/names",
-        name: "identity-names",
-        component: () => import("../views/Access/IdentityNames.vue"),
-        meta: {
-          permission: Permissions.Identities.Manage,
-        },
-      },
-      {
-        path: "/identities/:id/sign-in-methods",
-        name: "identity-sign-in-methods",
-        component: () => import("../views/Access/IdentitySignInMethods.vue"),
-        meta: {
-          permission: Permissions.Identities.Register,
-        },
-      },
-      {
-        path: "/identities/:id/roles",
-        name: "identity-roles",
-        component: () => import("../views/Access/IdentityRoles.vue"),
-        meta: {
-          permission: Permissions.Identities.View,
-        },
-      },
-      {
-        path: "/identities/:id/tenants",
-        name: "identity-tenants",
-        component: () => import("../views/Access/IdentityTenants.vue"),
-        meta: {
-          permission: Permissions.Identities.View,
-        },
-      },
+        sections: [
+          {
+            path: "general",
+            component: () => import("../views/Access/IdentityGeneral.vue"),
+            permissions: { Manage: Permissions.Identities.Manage },
+          },
+          {
+            path: "names",
+            component: () => import("../views/Access/IdentityNames.vue"),
+            permissions: { Manage: Permissions.Identities.Manage },
+          },
+          {
+            path: "tenants",
+            component: () => import("../views/Access/IdentityTenants.vue"),
+            permissions: {
+              View: Permissions.Tenants.View,
+              Manage: [Permissions.Identities.Manage, Permissions.Tenants.View],
+            },
+          },
+          {
+            path: "roles",
+            component: () => import("../views/Access/IdentityRoles.vue"),
+            permissions: { Manage: Permissions.Roles.View },
+          },
+          {
+            path: "sign-in-methods",
+            component: () =>
+              import("../views/Access/IdentitySignInMethods.vue"),
+            permissions: { Manage: Permissions.Identities.Manage },
+          },
+          {
+            path: "password",
+            component: () => import("../views/Access/IdentityPassword.vue"),
+            permissions: { Manage: Permissions.Identities.Manage },
+            isManageOnly: true,
+          },
+        ],
+      }),
     ],
   },
   {
@@ -631,7 +620,7 @@ router.beforeEach(async (to) => {
 
   if (
     !!to.meta.permission &&
-    !sessionStore.hasPermission(to.meta.permission as string)
+    !sessionStore.hasPermissions(to.meta.permission as RequiredPermissions)
   ) {
     useSnackbarStore().add({
       message: i18n.global.t("exceptions.insufficient-permission"),

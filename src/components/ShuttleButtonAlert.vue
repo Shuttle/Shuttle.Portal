@@ -1,5 +1,6 @@
 <template>
   <v-btn
+    v-if="!isReadOnly"
     v-bind="attrs"
     :type="props.type"
     :prepend-icon="getIcon"
@@ -17,12 +18,15 @@
 import { mdiAlert } from "@mdi/js";
 import { useI18n } from "vue-i18n";
 import { computed, ref, watch, useAttrs } from "vue";
+import { useReadOnly } from "@/composables/useReadOnly";
 import type { ValidationComposable } from "@/composables/useValidation";
 
 defineOptions({ inheritAttrs: false });
 
 const { t } = useI18n({ useScope: "global" });
 const attrs = useAttrs();
+// there is nothing to save when the data may only be viewed
+const isReadOnly = useReadOnly();
 
 const props = defineProps<{
   type?: string;

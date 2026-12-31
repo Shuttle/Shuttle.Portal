@@ -122,5 +122,7 @@ onMounted(() => {
 
 onUnmounted(() => {
   window.removeEventListener("keydown", handleKeydown);
+  // the page can be left while the drawer is open
+  document.documentElement.classList.remove("overflow-hidden");
 });
 </script>

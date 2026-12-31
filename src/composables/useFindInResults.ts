@@ -4,6 +4,8 @@ type Header = {
   key?: string;
   value?: string | ((item: any) => unknown);
   filterable?: boolean;
+  // The names of other properties that the column shows, which are then also searched.
+  searchValues?: string[];
 };
 
 const resolvePath = (item: unknown, path: string) =>
@@ -37,10 +39,14 @@ export function useFindInResults<T>(
       const value =
         typeof field === "function" ? field(item) : resolvePath(item, field);
 
-      return (
-        value !== null &&
-        value !== undefined &&
-        String(value).toLowerCase().includes(searchText.value)
+      return [
+        value,
+        ...(header.searchValues ?? []).map((path) => resolvePath(item, path)),
+      ].some(
+        (candidate) =>
+          candidate !== null &&
+          candidate !== undefined &&
+          String(candidate).toLowerCase().includes(searchText.value),
       );
     });
 

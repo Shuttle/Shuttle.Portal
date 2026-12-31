@@ -1,9 +1,17 @@
 <template>
   <div
-    class="flex flex-row align-middle items-start font-semibold text-xl pb-2 mb-4 w-full cursor-default"
+    class="flex flex-row align-middle items-start font-semibold text-xl w-full cursor-default"
     :class="getClasses()"
   >
-    <div class="grow">{{ props.title }}</div>
+    <div class="grow">
+      <div>{{ props.title }}</div>
+      <div
+        v-if="props.description"
+        class="text-sm font-normal text-neutral-600 dark:text-neutral-400"
+      >
+        {{ props.description }}
+      </div>
+    </div>
     <v-btn
       v-if="canClose"
       :icon="mdiClose"
@@ -27,11 +35,14 @@ const canClose = props.closeDrawer || props.closePath || props.closeClick;
 
 const getClasses = () => {
   switch (props.type) {
+    case "page": {
+      return "";
+    }
     case "borderless": {
-      return "border-0";
+      return "pb-2 mb-4 border-0";
     }
     default: {
-      return "border-b-1 border-b-solid border-b-neutral-200 dark:border-b-neutral-500";
+      return "pb-2 mb-4 border-b-1 border-b-solid border-b-neutral-200 dark:border-b-neutral-500";
     }
   }
 };

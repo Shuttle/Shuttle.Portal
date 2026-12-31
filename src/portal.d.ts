@@ -189,10 +189,12 @@ export type FormDrawer = {
 
 export type FormTitle = {
   title: string;
+  description?: string;
   closeDrawer?: boolean;
   closePath?: string;
   closeClick?: () => void;
-  type?: "borderless" | "normal";
+  // A "page" title has neither a border nor a margin, since the page provides these.
+  type?: "borderless" | "normal" | "page";
 };
 
 export type IdentifierAvailability = {
@@ -213,8 +215,6 @@ export type Identity = {
   tenants: IdentityTenant[] | undefined;
   signInMethods?: number;
   externalLogins?: IdentityExternalLogin[];
-  tab?: string;
-  roleTenantFilter?: string;
 };
 
 export type IdentityExternalLogin = {
@@ -266,6 +266,18 @@ export type PermissionSpecification = {
   nameMatch?: string;
 };
 
+// A permission that is checked against the tenant of the session, even when the same permission is otherwise only available
+// to the system tenant; e.g. the roles of an identity may be assigned from within any tenant.
+export type TenantPermission = {
+  tenantPermission: string;
+};
+
+// Every one of the permissions is required.
+export type RequiredPermissions =
+  | string
+  | TenantPermission
+  | (string | TenantPermission)[];
+
 export type SelectItem = {
   value: string;
   title: string;
@@ -297,9 +309,12 @@ export type RoleSpecification = {
 };
 
 export type RegisterIdentity = {
+  // Supplied by the caller in order to know the id of the identity, since it is registered later.
+  id?: string;
   name: string;
   description: string;
   password: string;
+  activated?: boolean;
   signInMethods?: number;
 };
 

@@ -5,7 +5,12 @@ import { defineStore } from "pinia";
 import { ref, computed } from "vue";
 import configuration from "@/configuration";
 import { i18n } from "@/i18n";
-import type { SessionPermission, Session, Tenant } from "@/portal";
+import type {
+  RequiredPermissions,
+  SessionPermission,
+  Session,
+  Tenant,
+} from "@/portal";
 
 export const useSessionStore = defineStore("session", () => {
   const isInitialized = ref(false);
@@ -242,6 +247,17 @@ export const useSessionStore = defineStore("session", () => {
     return matchesActivePermission(permission);
   };
 
+  // Whether everything that a route (or one of its sections) requires has been granted.
+  const hasPermissions = (required?: RequiredPermissions) => {
+    return [required ?? []]
+      .flat()
+      .every((item) =>
+        typeof item === "string"
+          ? hasPermission(item)
+          : hasTenantPermission(item.tenantPermission),
+      );
+  };
+
   const systemTenantActive = computed(() => {
     return tenantId.value === configuration.accessSystemTenantId;
   });
@@ -289,6 +305,7 @@ export const useSessionStore = defineStore("session", () => {
     hasSession,
     hasPermission,
     hasTenantPermission,
+    hasPermissions,
     selectTenantId,
     getTenantName,
   };

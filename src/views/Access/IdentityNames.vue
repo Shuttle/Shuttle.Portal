@@ -1,238 +1,151 @@
 <template>
-  <v-card flat>
-    <v-card-title class="sv-card-title">
-      <s-title :title="`${t('names')} - ${name}`" close-drawer type="borderless"></s-title>
-      <s-strip>
-        <v-btn :icon="mdiRefresh" size="small" @click="refresh"></v-btn>
-      </s-strip>
-    </v-card-title>
-    <v-divider></v-divider>
-    <s-form :submit="addAlternateName" class="p-4">
-      <div class="flex items-center gap-2">
-        <s-text-field v-model="state.newName" :label="$t('new-alternate-name')" class="grow" density="compact"
-          hide-details :loading="checkingAvailability"></s-text-field>
-        <s-btn-alert type="submit" color="primary" :disabled="!canAdd" :validation="validation">{{ $t("add") }}
-        </s-btn-alert>
-      </div>
-      <div v-if="nameErrorMessage" class="text-error text-caption mt-1">{{ nameErrorMessage }}</div>
-    </s-form>
-    <v-divider></v-divider>
-    <s-data-table :items="items" :headers="headers" :mobile="null" mobile-breakpoint="md" :loading="busy"
-      hide-default-footer>
-      <template v-slot:item.name="{ item }">
-        <div class="flex items-center gap-2">
-          {{ item.name }}
-          <v-chip v-if="item.primary" size="small" color="primary" variant="tonal">{{ $t("primary") }}</v-chip>
+  <v-card flat border :title="t('alternate-names')">
+    <v-card-text>
+      <s-form v-if="isChangeable" :submit="add">
+        <div class="flex flex-row items-start gap-2 mb-2">
+          <s-text-field v-model="state.name" :label="t('new-alternate-name')" class="grow" density="compact"
+            :loading="isChecking" :error-messages="errorMessage" />
+          <s-btn-alert type="submit" color="primary" :disabled="!canAdd">{{ t("add") }}</s-btn-alert>
         </div>
-      </template>
-      <template v-slot:item.action="{ item }">
-        <s-strip v-if="!item.primary">
-          <v-btn :icon="mdiSwapHorizontal" size="x-small" @click.stop="promote(item, 2)"
-            v-tooltip="$t('swap-with-primary-name')"></v-btn>
-          <v-btn :icon="mdiStarOutline" size="x-small" @click.stop="promote(item, 1)"
-            v-tooltip="$t('replace-primary-name')"></v-btn>
-          <v-btn :icon="mdiDelete" size="x-small" @click.stop="remove(item)" v-tooltip="$t('remove')"></v-btn>
-        </s-strip>
-      </template>
-    </s-data-table>
+      </s-form>
+      <s-data-table :items="names" :headers="headers" :items-per-page="-1" hide-default-footer density="compact"
+        class="border border-neutral-300 dark:border-neutral-700 rounded">
+        <template v-slot:item.name="{ item }">
+          <div class="flex flex-row items-center gap-2">
+            {{ item.name }}
+            <v-chip v-if="item.primary" size="small" color="primary" variant="tonal">{{ t("primary") }}</v-chip>
+          </div>
+        </template>
+        <template v-slot:item.action="{ item }">
+          <s-strip v-if="!item.primary">
+            <v-btn :icon="mdiSwapHorizontal" size="x-small" :disabled="busy" v-tooltip="t('swap-with-primary-name')"
+              @click.stop="promote(item.name, PromotionMode.Swap)" />
+            <v-btn :icon="mdiStarOutline" size="x-small" :disabled="busy" v-tooltip="t('replace-primary-name')"
+              @click.stop="promote(item.name, PromotionMode.Replace)" />
+            <v-btn :icon="mdiDelete" size="x-small" :disabled="busy" v-tooltip="t('remove')"
+              @click.stop="remove(item.name)" />
+          </s-strip>
+        </template>
+      </s-data-table>
+    </v-card-text>
   </v-card>
 </template>
 
 <script setup lang="ts">
-import { accessApi } from "@/api";
-import { computed, onMounted, reactive, ref, watch } from "vue";
+import { computed, reactive, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
-import { useRoute } from "vue-router";
-import {
-  mdiDelete,
-  mdiRefresh,
-  mdiStarOutline,
-  mdiSwapHorizontal,
-} from "@mdi/js";
-import { required } from "@vuelidate/validators";
-import { useValidation } from "@/composables/useValidation";
-import { useSnackbarStore } from "@/stores/snackbar";
+import { useDebounceFn } from "@vueuse/core";
+import { mdiDelete, mdiStarOutline, mdiSwapHorizontal } from "@mdi/js";
+import { accessApi } from "@/api";
+import { useRecord } from "@/composables/useRecordManagement";
+import type { Identity } from "@/portal";
 import { useConfirmationStore } from "@/stores/confirmation";
+
+enum PromotionMode {
+  // the alternate name becomes the primary one, and the current primary name is discarded
+  Replace = 1,
+  // the alternate name becomes the primary one, and the current primary name becomes an alternate one
+  Swap = 2,
+}
 
 const { t } = useI18n({ useScope: "global" });
 const confirmationStore = useConfirmationStore();
+const { record: identity, busy, isChangeable, change } = useRecord<Identity>();
 
-const id: Ref<string | string[]> = ref(useRoute().params.id);
-const name: Ref<string> = ref("");
-const alternateNames: Ref<string[]> = ref([]);
-const busy = ref(false);
+const state = reactive({ name: "" });
 
-const state = reactive({
-  newName: "",
-});
+const isChecking = ref(false);
+const isTaken = ref(false);
 
-const rules = computed(() => {
-  return {
-    newName: {
-      required,
-    },
-  };
-});
+const errorMessage = computed(() => (isTaken.value ? t("_messages.name-already-in-use") : undefined));
 
-const validation = useValidation(rules, state);
+const canAdd = computed(() => !!state.name?.trim() && !busy.value && !isChecking.value && !isTaken.value);
 
-const checkingAvailability = ref(false);
-const nameTaken = ref(false);
-let availabilityTimeoutId: ReturnType<typeof setTimeout> | undefined;
-let availabilityRequestId = 0;
+let latestCheck = 0;
 
-const nameErrorMessage = computed(() => {
-  return nameTaken.value
-    ? t("_messages.name-already-in-use")
-    : validation.message("newName");
-});
-
-const canAdd = computed(() => {
-  return (
-    !!state.newName.trim() &&
-    !busy.value &&
-    !checkingAvailability.value &&
-    !nameTaken.value
-  );
-});
-
-const checkAvailability = async (value: string) => {
-  const requestId = ++availabilityRequestId;
-
-  if (!value.trim()) {
-    checkingAvailability.value = false;
+const checkAvailability = async (name: string, check: number) => {
+  if (check !== latestCheck) {
     return;
   }
 
-  checkingAvailability.value = true;
-
   try {
-    const { data } = await accessApi.post(`v1/identities/search`, {
-      name: value,
-    });
+    const { data } = await accessApi.post<Identity[]>("v1/identities/search", { name });
 
-    if (requestId !== availabilityRequestId) {
-      return;
+    if (check === latestCheck) {
+      isTaken.value = !!data?.length;
     }
-
-    nameTaken.value = !!data?.length;
+  } catch {
+    // the failure has already been reported by the api interceptor
   } finally {
-    if (requestId === availabilityRequestId) {
-      checkingAvailability.value = false;
+    if (check === latestCheck) {
+      isChecking.value = false;
     }
   }
 };
 
+const checkAvailabilityDebounced = useDebounceFn(checkAvailability, 400);
+
 watch(
-  () => state.newName,
-  (value) => {
-    nameTaken.value = false;
+  () => state.name,
+  (name) => {
+    const check = ++latestCheck;
 
-    if (availabilityTimeoutId) {
-      clearTimeout(availabilityTimeoutId);
+    isTaken.value = false;
+    isChecking.value = !!name?.trim();
+
+    if (isChecking.value) {
+      checkAvailabilityDebounced(name, check);
     }
-
-    availabilityTimeoutId = setTimeout(() => checkAvailability(value), 400);
   },
 );
 
 const headers = [
-  {
-    value: "action",
-    headerProps: {
-      class: "w-1",
-    },
-  },
-  {
-    title: t("name"),
-    value: "name",
-  },
+  ...(isChangeable.value ? [{ value: "action", headerProps: { class: "w-1" } }] : []),
+  { title: t("name"), value: "name" },
 ];
 
-type NameItem = {
-  name: string;
-  primary: boolean;
-};
+const names = computed(() => [
+  { name: identity.value.name, primary: true },
+  ...(identity.value.alternateNames ?? []).map((name) => ({ name, primary: false })),
+]);
 
-const items = computed<NameItem[]>(() => {
-  const result: NameItem[] = [{ name: name.value, primary: true }];
+const hasAlternateName = (item: Identity, name: string) =>
+  !!item.alternateNames?.some((other) => other.toLowerCase() === name.toLowerCase());
 
-  alternateNames.value.forEach((item) => {
-    result.push({ name: item, primary: false });
+const add = async () => {
+  if (!canAdd.value) {
+    return;
+  }
+
+  const name = state.name;
+
+  const result = await change({
+    requests: [{ method: "post", path: "/alternate-names", data: { name } }],
+    isApplied: (item) => hasAlternateName(item, name),
   });
 
-  return result;
-});
-
-const refresh = async () => {
-  busy.value = true;
-
-  try {
-    const response = await accessApi.get(`v1/identities/${id.value}`);
-
-    name.value = response.data.name;
-    alternateNames.value = response.data.alternateNames ?? [];
-  } finally {
-    busy.value = false;
+  if (result !== "failed") {
+    state.name = "";
   }
 };
 
-const addAlternateName = async () => {
-  const errors = await validation.errors();
-
-  if (errors.length || checkingAvailability.value || nameTaken.value) {
+const remove = async (name: string) => {
+  if (!(await confirmationStore.show({ messageKey: "_confirmation.remove" })).confirmed) {
     return;
   }
 
-  busy.value = true;
-
-  try {
-    await accessApi.post(`v1/identities/${id.value}/alternate-names`, {
-      name: state.newName,
-    });
-
-    state.newName = "";
-    validation.v$.value.$reset();
-
-    useSnackbarStore().requestSent();
-
-    await refresh();
-  } finally {
-    busy.value = false;
-  }
+  await change({
+    requests: [{ method: "delete", path: `/alternate-names/${encodeURIComponent(name)}` }],
+    isApplied: (item) => !hasAlternateName(item, name),
+  });
 };
 
-const remove = async (item: NameItem) => {
-  if (
-    !(await confirmationStore.show({ messageKey: "_confirmation.remove" }))
-      .confirmed
-  ) {
-    return;
-  }
-
-  busy.value = true;
-
-  try {
-    await accessApi.delete(
-      `v1/identities/${id.value}/alternate-names/${encodeURIComponent(item.name)}`,
-    );
-
-    useSnackbarStore().requestSent();
-
-    await refresh();
-  } finally {
-    busy.value = false;
-  }
-};
-
-// mode: 1 = Replace (the alternate becomes primary; the current primary name is discarded),
-//       2 = Swap (the alternate becomes primary; the current primary name becomes an alternate).
-const promote = async (item: NameItem, mode: 1 | 2) => {
+const promote = async (name: string, mode: PromotionMode) => {
   if (
     !(
       await confirmationStore.show({
         messageKey:
-          mode === 1
+          mode === PromotionMode.Replace
             ? "_confirmation.replace-primary-name"
             : "_confirmation.swap-primary-name",
       })
@@ -241,26 +154,9 @@ const promote = async (item: NameItem, mode: 1 | 2) => {
     return;
   }
 
-  busy.value = true;
-
-  try {
-    await accessApi.patch(
-      `v1/identities/${id.value}/alternate-names/promotion`,
-      {
-        name: item.name,
-        mode: mode,
-      },
-    );
-
-    useSnackbarStore().requestSent();
-
-    await refresh();
-  } finally {
-    busy.value = false;
-  }
+  await change({
+    requests: [{ method: "patch", path: "/alternate-names/promotion", data: { name, mode } }],
+    isApplied: (item) => item.name.toLowerCase() === name.toLowerCase(),
+  });
 };
-
-onMounted(() => {
-  refresh();
-});
 </script>

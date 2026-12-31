@@ -1,6 +1,6 @@
 <template>
   <form
-    @submit.prevent="props.submit()"
+    @submit.prevent="submit"
     class="w-full mx-auto ease-in duration-300 p-2"
     :class="getClasses()"
   >
@@ -9,6 +9,8 @@
 </template>
 
 <script lang="ts" setup>
+import { useReadOnly } from "@/composables/useReadOnly";
+
 const props = withDefaults(
   defineProps<{
     size?: "small" | "medium" | "large" | "full";
@@ -19,6 +21,15 @@ const props = withDefaults(
     size: "full",
   },
 );
+
+const isReadOnly = useReadOnly();
+
+// the form can also be submitted with the keyboard
+const submit = () => {
+  if (!isReadOnly.value) {
+    props.submit();
+  }
+};
 
 const getClasses = () => {
   const classes: string[] = [];

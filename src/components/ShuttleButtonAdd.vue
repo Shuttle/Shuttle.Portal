@@ -1,6 +1,14 @@
 <template>
   <v-btn-primary
-    v-if="shouldShow()"
+    v-if="shouldShow() && props.label"
+    :prepend-icon="mdiPlus"
+    variant="flat"
+    @click.stop="emit('click', $event)"
+  >
+    {{ props.label }}
+  </v-btn-primary>
+  <v-btn-primary
+    v-else-if="shouldShow()"
     v-bind="props"
     :icon="mdiPlus"
     v-tooltip="t('add')"
@@ -20,6 +28,8 @@ const sessionStore = useSessionStore();
 
 const props = defineProps<{
   permission?: string;
+  // Shows a button with text, rather than only an icon.
+  label?: string;
 }>();
 
 const emit = defineEmits<{
