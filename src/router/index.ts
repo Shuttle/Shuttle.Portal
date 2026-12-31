@@ -109,24 +109,6 @@ const routes: Array<RouteRecordRaw> = [
         },
       },
       {
-        path: ":id/rename",
-        name: "permission-rename",
-        component: () => import("../views/Access/PermissionRename.vue"),
-        props: true,
-        meta: {
-          permission: Permissions.Permissions.Manage,
-        },
-      },
-      {
-        path: "permission/:id/permission",
-        name: "permission-description",
-        component: () => import("../views/Access/PermissionDescription.vue"),
-        props: true,
-        meta: {
-          permission: Permissions.Identities.Manage,
-        },
-      },
-      {
         path: "permission/upload",
         name: "permission-upload",
         component: () => import("../views/Access/PermissionUpload.vue"),
@@ -134,6 +116,20 @@ const routes: Array<RouteRecordRaw> = [
           permission: getRegisterPermission(Permissions.Permissions),
         },
       },
+      ...getRecordRoutes({
+        name: "permission",
+        component: () => import("../views/Access/PermissionManagement.vue"),
+        permissions: {
+          View: Permissions.Permissions.View,
+          Manage: Permissions.Permissions.Manage,
+        },
+        sections: [
+          {
+            path: "general",
+            component: () => import("../views/Access/PermissionGeneral.vue"),
+          },
+        ],
+      }),
     ],
   },
   {
@@ -209,24 +205,35 @@ const routes: Array<RouteRecordRaw> = [
           permission: getRegisterPermission(Permissions.Clients),
         },
       },
-      {
-        path: "client/:id/configuration",
-        name: "client-configuration",
-        component: () => import("../views/Access/ClientConfiguration.vue"),
-        props: true,
-        meta: {
-          permission: Permissions.Clients.Manage,
+      ...getRecordRoutes({
+        name: "client",
+        component: () => import("../views/Access/ClientManagement.vue"),
+        permissions: {
+          View: Permissions.Clients.View,
+          Manage: Permissions.Clients.Manage,
         },
-      },
-      {
-        path: "client/:id/secret",
-        name: "client-secret",
-        component: () => import("../views/Access/ClientSecret.vue"),
-        props: true,
-        meta: {
-          permission: Permissions.Clients.Manage,
-        },
-      },
+        sections: [
+          {
+            path: "general",
+            component: () => import("../views/Access/ClientGeneral.vue"),
+          },
+          {
+            path: "redirect-uris",
+            component: () => import("../views/Access/ClientRedirectUris.vue"),
+            props: { type: "redirect-uris" },
+          },
+          {
+            path: "post-logout-redirect-uris",
+            component: () => import("../views/Access/ClientRedirectUris.vue"),
+            props: { type: "post-logout-redirect-uris" },
+          },
+          {
+            path: "secret",
+            component: () => import("../views/Access/ClientSecret.vue"),
+            isManageOnly: true,
+          },
+        ],
+      }),
     ],
   },
   {
@@ -236,6 +243,23 @@ const routes: Array<RouteRecordRaw> = [
     meta: {
       permission: Permissions.Sessions.View,
     },
+    children: [
+      ...getRecordRoutes({
+        name: "session",
+        component: () => import("../views/Access/SessionManagement.vue"),
+        permissions: { View: Permissions.Sessions.View },
+        sections: [
+          {
+            path: "permissions",
+            component: () => import("../views/Access/SessionPermissions.vue"),
+          },
+          {
+            path: "tokens",
+            component: () => import("../views/Access/SessionTokens.vue"),
+          },
+        ],
+      }),
+    ],
   },
   {
     path: "/tenants",
@@ -253,6 +277,17 @@ const routes: Array<RouteRecordRaw> = [
           permission: getRegisterPermission(Permissions.Tenants),
         },
       },
+      ...getRecordRoutes({
+        name: "tenant",
+        component: () => import("../views/Access/TenantManagement.vue"),
+        permissions: { View: Permissions.Tenants.View },
+        sections: [
+          {
+            path: "general",
+            component: () => import("../views/Access/TenantGeneral.vue"),
+          },
+        ],
+      }),
     ],
   },
   {
@@ -262,6 +297,19 @@ const routes: Array<RouteRecordRaw> = [
     meta: {
       permission: Permissions.TenantAccessGrants.View,
     },
+    children: [
+      ...getRecordRoutes({
+        name: "tenant-access-grant",
+        component: () => import("../views/Access/TenantAccessGrantManagement.vue"),
+        permissions: { View: Permissions.TenantAccessGrants.View },
+        sections: [
+          {
+            path: "general",
+            component: () => import("../views/Access/TenantAccessGrantGeneral.vue"),
+          },
+        ],
+      }),
+    ],
   },
   {
     path: "/tenant-access-log",
@@ -270,6 +318,19 @@ const routes: Array<RouteRecordRaw> = [
     meta: {
       permission: Permissions.TenantAccessGrants.View,
     },
+    children: [
+      ...getRecordRoutes({
+        name: "tenant-access-log-entry",
+        component: () => import("../views/Access/TenantAccessLogEntryManagement.vue"),
+        permissions: { View: Permissions.TenantAccessGrants.View },
+        sections: [
+          {
+            path: "general",
+            component: () => import("../views/Access/TenantAccessLogEntryGeneral.vue"),
+          },
+        ],
+      }),
+    ],
   },
   {
     path: "/tenant-selection",

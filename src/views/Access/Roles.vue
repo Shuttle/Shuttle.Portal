@@ -27,7 +27,6 @@
 </template>
 
 <script setup lang="ts">
-import { isAxiosError } from "axios";
 import { computed, onMounted, reactive, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
@@ -42,6 +41,7 @@ import {
 import { accessApi } from "@/api";
 import ListCards from "@/components/List/ListCards.vue";
 import ListTable from "@/components/List/ListTable.vue";
+import { useJsonDownload } from "@/composables/useJsonDownload";
 import type { ListFilter } from "@/composables/useListFilters";
 import type { ListViewDefinition } from "@/composables/useListView";
 import { useRecordRoutes } from "@/composables/useRecordRoutes";
@@ -149,27 +149,9 @@ const remove = async (item: Role) => {
   }
 };
 
-const download = async () => {
-  try {
-    const response = await accessApi.post("v1/roles/download", selected.value, { responseType: "blob" });
+const downloadRoles = useJsonDownload({ api: accessApi, path: "v1/roles/download", fileName: "roles.json" });
 
-    // the api interceptor returns, rather than throws, the error of a session that has expired
-    if (isAxiosError(response)) {
-      return;
-    }
-
-    const url = URL.createObjectURL(new Blob([response.data], { type: "application/json" }));
-    const link = document.createElement("a");
-
-    link.href = url;
-    link.download = "roles.json";
-    link.click();
-
-    URL.revokeObjectURL(url);
-  } catch {
-    // the failure has already been reported by the api interceptor
-  }
-};
+const download = () => downloadRoles(selected.value);
 
 onMounted(() => {
   drawerStore.initialize({

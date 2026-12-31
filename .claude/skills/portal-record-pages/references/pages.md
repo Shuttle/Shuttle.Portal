@@ -13,9 +13,9 @@ decide with the user how the record is loaded.
 | --- | --- | --- | --- | --- |
 | Access/Identities | yes | done | done (General, Alternate names, Tenants, Roles, Sign in, Password) | The reference. |
 | Access/Roles | yes | none | done (General, Permissions, Identities) | The first page with a selection of rows. Upload and download are in the `#actions` slot. Assigning an identity uses the endpoints of the identity, so `path` of `useAssignments` is a function. |
-| Access/Permissions | yes | name + description | General (rename, description) | Status with the active switch. Upload, download and the selection of rows stay on the list. The description route requires `Identities.Manage`, which looks like a mistake. |
-| Access/Clients | yes | name + client id | General, Configuration (`PUT`), Redirect URIs, Post-logout redirect URIs, Secret | Status with the active switch (`1` active, `2` inactive). The expanded tabs become sections. Clicking the client id filters by it. The secret is an action, so `isManageOnly`. |
-| Access/Tenants | yes | name + id | General | Status with the active switch (`1` active, `0` inactive). No endpoint was found that changes the name, so General may only be able to show the details, and Edit may then have nothing to change. |
+| Access/Permissions | yes | done (name + description) | done (General) | There are three statuses: the switch is for active and inactive, and a permission is removed by a row action, after which it remains in the list and can be activated again. |
+| Access/Clients | yes | done (name + client id) | done (General, Redirect URIs, Post-logout redirect URIs, Secret) | The display name is part of the configuration (`PUT`), so General has both. Two sections use the same component, with the `props` of the section. A new secret is only shown once, so the drawer stays open until it has been closed. |
+| Access/Tenants | yes | done (name + id) | done (General) | Only has View, since no endpoint changes the name. |
 | Scheduling/Schedules | yes | name + cron expression | General | Three `PATCH` endpoints (name, cron expression, inbox work queue URI), which have been processed when they answer. Date filters are precise to the minute. |
 | Workflow/States | yes | see the headers | General (`PUT`), Items | The expanded items become a section. Expire remains a row action. Has `maximumRows`. |
 | Recall/Projections | no | see the headers | General (`POST /projections`), with the failure message | Editing sends the whole record, including the failure message, since the request replaces every column. The item is identified by `name`. There is only a `View` permission (`recall://default/projections`). Clearing deferred items stays on the list. |
@@ -42,9 +42,9 @@ These have a View page with sections, without Edit. Their record routes have no 
 
 | List | By id | Combined columns | Sections | Notes |
 | --- | --- | --- | --- | --- |
-| Access/Sessions | no | see the headers | Permissions, Tokens | Remove and "remove all" stay on the list. |
-| Access/TenantAccessGrants | yes | see the headers | General (the expanded details) | Has presets (active, outstanding, all) and `maximumRows`. Revoke remains a row action, or becomes an action of the page. |
-| Access/TenantAccessLog | no | see the headers | General (the expanded details) | `maximumRowsKey` is `pageSize`. Has a date range. |
+| Access/Sessions | no | done (identity + description) | done (Permissions, Tokens) | Loaded with a search by id. The tokens are only shown in the system tenant. |
+| Access/TenantAccessGrants | yes | done (scopes + access) | done (General) | A preset that is not selected sets `undefined`, since `false` would be seen as a filter. |
+| Access/TenantAccessLog | no | done (operation + scope) | done (General) | The API cannot search by id, so the list passes `find` to the page, and only an entry that the list has loaded can be opened. |
 | Workflow/Processes | yes | see the headers | General, Items, Messages | Has presets with icons, many filters and `maximumRows`. Clone, abandon, continue and copying the id stay row actions, and add, abandon and message keep their drawers. |
 | Recall/Events | no | see the headers | General (the expanded details) | Has presets, options, selection and `maximumRows`. Deleting and rebuilding stay on the list. |
 

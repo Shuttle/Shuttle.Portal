@@ -1,3 +1,4 @@
+import { isAxiosError } from "axios";
 import { onMounted, onScopeDispose, ref } from "vue";
 import type { ValidationComposable } from "@/composables/useValidation";
 import { useConfirmationStore } from "@/stores/confirmation";
@@ -38,7 +39,10 @@ export function useDrawerForm({
     busy.value = true;
 
     try {
-      await register();
+      // the api interceptor returns, rather than throws, the error of a session that has expired
+      if (isAxiosError(await register())) {
+        return;
+      }
 
       confirmationStore.removeConfirmationItem(name);
       useSnackbarStore().requestSent();

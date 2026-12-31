@@ -15,7 +15,7 @@ declare module 'vue' {
     AssignmentTable: typeof import('./src/components/AssignmentTable.vue')['default']
     AuthenticatorSettings: typeof import('./src/components/AuthenticatorSettings.vue')['default']
     ClientConfigurationFields: typeof import('./src/components/ClientConfigurationFields.vue')['default']
-    ClientRedirectUris: typeof import('./src/components/ClientRedirectUris.vue')['default']
+    DetailList: typeof import('./src/components/DetailList.vue')['default']
     ListCards: typeof import('./src/components/List/ListCards.vue')['default']
     ListTable: typeof import('./src/components/List/ListTable.vue')['default']
     RouterLink: typeof import('vue-router')['RouterLink']

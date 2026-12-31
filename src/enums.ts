@@ -19,3 +19,28 @@ export enum SignInMethod {
   Existing = 6,
   All = 7,
 }
+
+export enum PermissionStatus {
+  Active = 1,
+  Deactivated = 2,
+  Removed = 3,
+}
+
+export enum ClientStatus {
+  Active = 1,
+  Deactivated = 2,
+}
+
+export enum TenantStatus {
+  Inactive = 0,
+  Active = 1,
+}
+
+export enum TenantAccessGrantStatus {
+  Requested = 1,
+  Active = 4,
+}
+
+export enum TenantAccessGrantType {
+  Emergency = 2,
+}

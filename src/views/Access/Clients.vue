@@ -1,241 +1,165 @@
 <template>
-  <v-card flat>
-    <v-card-title class="sv-card-title">
-      <s-title :title="$t('clients')" />
-    </v-card-title>
-    <v-divider></v-divider>
-    <s-filter-bar :bar="filterBar" :describe="describeFilter" @refresh="refresh">
-      <template v-slot:editor="{ filter }">
-        <div v-if="filter.key === 'match'" class="p-3">
-          <s-text-field v-model="specification.match" :label="t('client-id')" density="compact"
-            variant="solo-filled" flat hide-details clearable autofocus></s-text-field>
-        </div>
-      </template>
-    </s-filter-bar>
-    <v-divider></v-divider>
-    <s-find-in-results v-model="search" :count="displayedItems.length" :total="items.length" />
-    <s-data-table
-      :items="displayedItems"
-      :headers="headers"
-      :mobile="null"
-      mobile-breakpoint="md"
-      :loading="busy"
-      show-expand
-      v-model:expanded="expanded"
-      item-value="id"
-      expand-on-click
-    >
-      <template v-slot:no-data>
-        <div class="p-4 text-center">
-          <div>{{ t("table-empty") }}</div>
-          <s-clear-filters v-if="filterBar.hasNonDefaultFilters" class="mt-2" :bar="filterBar" />
-        </div>
-      </template>
-      <template v-slot:header.action="">
-        <s-strip v-if="sessionStore.hasPermissions(getRegisterPermission(Permissions.Clients))">
-          <s-btn-add @click="add"></s-btn-add>
-        </s-strip>
-      </template>
-      <template v-slot:item.action="{ item }">
-        <s-strip v-if="sessionStore.hasPermission(Permissions.Clients.Manage)">
-          <v-btn :icon="mdiPencil" size="x-small" v-tooltip="t('edit')" @click.stop="edit(item)" />
-          <v-btn
-            v-if="item.clientType === 2"
-            :icon="mdiKeyVariant"
-            size="x-small"
-            v-tooltip="t('new-secret')"
-            @click.stop="newSecret(item)"
-          />
-          <v-btn :icon="mdiDelete" size="x-small" v-tooltip="t('remove')" @click.stop="remove(item)" />
-        </s-strip>
-      </template>
-      <template v-slot:item.clientId="{ item }">
-        <span class="cursor-pointer" v-tooltip="t('filter-by-value', { value: item.clientId })"
-          @click.stop="specification.match = item.clientId">{{ item.clientId }}</span>
-      </template>
-      <template v-slot:item.clientType="{ item }">
-        {{ t(`enums.client-type.${item.clientType}`) }} / {{ t(`enums.client-application-type.${item.applicationType}`) }}
-      </template>
-      <template v-slot:item.grantTypes="{ item }">
-        <v-chip v-for="grantType in item.grantTypes" :key="grantType" size="x-small" class="mr-1">{{ grantType }}</v-chip>
-      </template>
-      <template v-slot:item.hasSecret="{ item }">
-        <v-icon v-if="item.hasSecret" :icon="mdiCheck" size="small" />
-      </template>
-      <template v-slot:item.status="{ item }">
-        <v-switch
-          :model-value="item.status === 1"
-          :disabled="!sessionStore.hasPermission(Permissions.Clients.Manage)"
-          color="primary"
-          density="compact"
-          hide-details
-          @update:model-value="setStatus(item)"
-        ></v-switch>
-      </template>
-      <template #expanded-row="{ columns, item }">
-        <tr>
-          <td :colspan="columns.length">
-            <s-container show-border>
-              <v-tabs v-model="item.tab">
-                <v-tab value="redirect-uris">{{ $t("redirect-uris") }}</v-tab>
-                <v-tab value="post-logout-redirect-uris">{{ $t("post-logout-redirect-uris") }}</v-tab>
-              </v-tabs>
-              <v-divider></v-divider>
-              <v-tabs-window v-model="item.tab">
-                <v-tabs-window-item value="redirect-uris">
-                  <client-redirect-uris v-model="item.redirectUris" :client-id="item.id" type="redirect-uris" />
-                </v-tabs-window-item>
-                <v-tabs-window-item value="post-logout-redirect-uris">
-                  <client-redirect-uris v-model="item.postLogoutRedirectUris" :client-id="item.id" type="post-logout-redirect-uris" />
-                </v-tabs-window-item>
-              </v-tabs-window>
-            </s-container>
-          </td>
-        </tr>
-      </template>
-    </s-data-table>
-  </v-card>
-  <s-drawer></s-drawer>
+  <!-- the list is only hidden, so that its filters are still there once a client is closed -->
+  <s-list-view v-show="!isManaging" name="clients" :title="t('clients')" :list="list" :views="views" :filters="filters"
+    :add-label="t('new-client')" :add-permission="getRegisterPermission(Permissions.Clients)" @add="add">
+    <template #editor-match="{ specification: spec, set }">
+      <v-text-field :model-value="spec.match" :label="t('client-id')" autocomplete="off" density="compact"
+        variant="solo-filled" flat hide-details clearable autofocus @update:model-value="set('match', $event)" />
+    </template>
+    <template #item-actions="{ item }">
+      <s-strip>
+        <s-btn-view :permission="Permissions.Clients.View" @click="show(item, true)" />
+        <s-btn-edit v-if="canEdit(item)" @click="show(item)" />
+        <v-btn v-if="sessionStore.hasPermission(Permissions.Clients.Manage)" :icon="mdiDelete" size="x-small"
+          v-tooltip="t('remove')" @click.stop="remove(item)" />
+      </s-strip>
+    </template>
+    <template #item.displayName="{ item, value }">
+      <div class="flex flex-col items-start py-1">
+        <div>{{ value }}</div>
+        <span class="cursor-pointer text-sm font-normal text-neutral-600 dark:text-neutral-400"
+          v-tooltip="t('filter-by-value', { value: item.clientId })" @click.stop="specification.match = item.clientId">
+          {{ item.clientId }}
+        </span>
+      </div>
+    </template>
+    <template #item.grantTypes="{ item }">
+      <div class="flex flex-row flex-wrap gap-1">
+        <v-chip v-for="grantType in item.grantTypes" :key="grantType" size="x-small">{{ grantType }}</v-chip>
+      </div>
+    </template>
+    <template #item.hasSecret="{ item }">
+      <v-icon v-if="item.hasSecret" :icon="mdiCheck" size="small" />
+    </template>
+    <template #item.status="{ item }">
+      <StatusSwitch :active="item.status === ClientStatus.Active" :permission="Permissions.Clients.Manage"
+        :save="(active) => setStatus(item, active ? ClientStatus.Active : ClientStatus.Deactivated)" />
+    </template>
+  </s-list-view>
+  <router-view v-if="isManaging" />
+  <s-drawer v-else />
 </template>
 
 <script setup lang="ts">
-import { accessApi } from "@/api";
-import { onMounted, reactive, ref, watch, type Ref } from "vue";
+import { computed, onMounted, reactive } from "vue";
 import { useI18n } from "vue-i18n";
-import { mdiCheck, mdiDelete, mdiFormTextbox, mdiKeyVariant, mdiPencil } from "@mdi/js";
-import { useDebounceFn } from "@vueuse/core";
-import { useRouter } from "vue-router";
-import { useSecureTableHeaders } from "@/composables/useSecureTableHeaders";
-import { useFilterBar, type FilterDefinition } from "@/composables/useFilterBar";
-import { useFindInResults } from "@/composables/useFindInResults";
+import { useRoute, useRouter } from "vue-router";
+import { mdiCardAccountDetailsOutline, mdiCheck, mdiDelete, mdiFormTextbox, mdiTable } from "@mdi/js";
+import { accessApi } from "@/api";
+import ListCards from "@/components/List/ListCards.vue";
+import ListTable from "@/components/List/ListTable.vue";
+import StatusSwitch from "@/components/StatusSwitch.vue";
+import type { ListFilter } from "@/composables/useListFilters";
+import type { ListViewDefinition } from "@/composables/useListView";
+import { useRecordRoutes } from "@/composables/useRecordRoutes";
+import { useRecordStatus } from "@/composables/useRecordStatus";
+import { useSearchList } from "@/composables/useSearchList";
+import { ClientStatus } from "@/enums";
 import Permissions, { getRegisterPermission } from "@/permissions";
-import ClientRedirectUris from "@/components/ClientRedirectUris.vue";
 import type { Client, ClientSpecification } from "@/portal";
 import { useConfirmationStore } from "@/stores/confirmation";
 import { useDrawerStore } from "@/stores/drawer";
 import { useSessionStore } from "@/stores/session";
+import { useSnackbarStore } from "@/stores/snackbar";
 
-const sessionStore = useSessionStore();
+const route = useRoute();
+const router = useRouter();
 const confirmationStore = useConfirmationStore();
 const drawerStore = useDrawerStore();
+const sessionStore = useSessionStore();
+const snackbarStore = useSnackbarStore();
 const { t } = useI18n({ useScope: "global" });
-const router = useRouter();
+const { getRecordRoute } = useRecordRoutes("client");
+const { setStatus } = useRecordStatus({ api: accessApi, path: "v1/clients" });
 
-const busy: Ref<boolean> = ref(false);
-const items: Ref<Client[]> = ref([]);
-const expanded: Ref<string[]> = ref([]);
-const specification = reactive<ClientSpecification>({ match: "" });
+const specification = reactive<ClientSpecification>({});
 
-type FilterKey = "match";
-
-const filterBar = useFilterBar<FilterKey>({
-  definitions: [{ key: "match", title: t("client-id"), icon: mdiFormTextbox }],
-  hasValue: () => !!specification.match,
-  clear: () => {
-    specification.match = "";
+const filters: ListFilter[] = [
+  {
+    key: "match",
+    label: t("client-id"),
+    icon: mdiFormTextbox,
+    fields: ["match"],
+    describe: (spec) => spec.match,
   },
+];
+
+const sortBy = [{ key: "displayName", order: "asc" }];
+
+const views: ListViewDefinition[] = [
+  {
+    key: "table",
+    label: t("table"),
+    icon: mdiTable,
+    component: ListTable,
+    hideOnMobile: true,
+    options: { sortBy },
+  },
+  {
+    key: "cards",
+    label: t("cards"),
+    icon: mdiCardAccountDetailsOutline,
+    component: ListCards,
+    options: { titleKey: "displayName", sortBy },
+  },
+];
+
+const list = useSearchList<Client>({
+  api: accessApi,
+  path: "v1/clients/search",
+  specification,
+  headers: [
+    {
+      title: t("client"),
+      value: "displayName",
+      searchValues: ["clientId"],
+    },
+    {
+      title: t("client-type"),
+      key: "clientType",
+      value: (item: Client) =>
+        `${t(`enums.client-type.${item.clientType}`)} / ${t(`enums.client-application-type.${item.applicationType}`)}`,
+    },
+    {
+      title: t("grant-types"),
+      key: "grantTypes",
+      value: (item: Client) => item.grantTypes.join(" "),
+    },
+    {
+      title: t("identity"),
+      value: "identityName",
+    },
+    {
+      title: t("has-secret"),
+      key: "hasSecret",
+      value: (item: Client) => item.hasSecret || undefined,
+      filterable: false,
+    },
+    {
+      title: t("active"),
+      key: "status",
+      headerProps: { class: "w-1" },
+      filterable: false,
+      showEmpty: true,
+    },
+  ],
 });
 
-const describeFilter = (filter: FilterDefinition<FilterKey>) => {
-  return specification.match ? `${filter.title}: ${specification.match}` : filter.title;
-};
+const { busy, refresh } = list;
 
-const headers = useSecureTableHeaders([
-  {
-    value: "action",
-    headerProps: {
-      class: "w-1",
-    },
-    filterable: false,
-  },
-  {
-    title: t("client-id"),
-    value: "clientId",
-  },
-  {
-    title: t("display-name"),
-    value: "displayName",
-  },
-  {
-    title: t("client-type"),
-    key: "clientType",
-    value: (item: Client) => `${item.clientTypeName} ${item.applicationTypeName}`,
-  },
-  {
-    title: t("grant-types"),
-    key: "grantTypes",
-    value: (item: Client) => item.grantTypes.join(" "),
-  },
-  {
-    title: t("identity"),
-    value: "identityName",
-  },
-  {
-    title: t("has-secret"),
-    key: "hasSecret",
-    filterable: false,
-  },
-  {
-    title: t("status"),
-    key: "status",
-    filterable: false,
-  },
-]);
+// a new client is registered in the drawer, whereas an existing one has pages of its own
+const isManaging = computed(() => !!route.params.id);
 
-const { search, displayedItems } = useFindInResults(items, headers);
+const canEdit = (item: Client) => !!getRecordRoute(item.id, false);
 
-let latestRequest = 0;
+const add = () => router.push({ name: "client" });
 
-const refresh = async () => {
-  const request = ++latestRequest;
+const show = (item: Client, isViewing = false) => {
+  const to = getRecordRoute(item.id, isViewing);
 
-  busy.value = true;
-
-  try {
-    const response = await accessApi.post("v1/clients/search", specification);
-
-    // Filters are applied as they change, so a slower, earlier response should not replace a later one.
-    if (request !== latestRequest) {
-      return;
-    }
-
-    // keep the selected tab of an expanded client across a refresh
-    const tabs = new Map(items.value.map((item) => [item.id, item.tab]));
-
-    items.value = response.data.map((item: Client) => ({ ...item, tab: tabs.get(item.id) ?? "redirect-uris" }));
-  } finally {
-    if (request === latestRequest) {
-      busy.value = false;
-    }
+  if (to) {
+    router.push(to);
   }
-};
-
-const refreshDebounced = useDebounceFn(refresh, 400);
-
-watch(specification, refreshDebounced, { deep: true });
-
-const setStatus = async (item: Client) => {
-  const status = item.status === 1 ? 2 : 1;
-
-  try {
-    await accessApi.patch(`v1/clients/${item.id}/status`, { status });
-
-    item.status = status;
-  } catch {
-    // the error is shown by the api interceptor; the switch keeps the current status
-  }
-};
-
-const add = () => {
-  router.push({ name: "client" });
-};
-
-const edit = (item: Client) => {
-  router.push({ name: "client-configuration", params: { id: item.id } });
-};
-
-const newSecret = (item: Client) => {
-  router.push({ name: "client-secret", params: { id: item.id } });
 };
 
 const remove = async (item: Client) => {
@@ -245,22 +169,23 @@ const remove = async (item: Client) => {
 
   busy.value = true;
 
-  accessApi
-    .delete(`v1/clients/${item.id}`)
-    .then(function () {
-      refresh();
-    })
-    .finally(() => {
-      busy.value = false;
-    });
+  try {
+    await accessApi.delete(`v1/clients/${item.id}`);
+
+    snackbarStore.requestSent();
+  } catch {
+    // the failure has already been reported by the api interceptor
+  } finally {
+    await refresh();
+  }
 };
 
 onMounted(() => {
-  refresh();
-
   drawerStore.initialize({
-    refresh: refresh,
+    refresh,
     parentPath: "/clients",
   });
+
+  refresh();
 });
 </script>

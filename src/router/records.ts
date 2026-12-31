@@ -11,6 +11,8 @@ type RecordSection = {
   permissions?: { View?: RequiredPermissions; Manage?: RequiredPermissions };
   // there is nothing to view, e.g. since the section only has an action
   isManageOnly?: boolean;
+  // the props of the component, e.g. when it is used by more than one section
+  props?: Record<string, unknown>;
 };
 
 type RecordRoutes = {
@@ -60,6 +62,7 @@ export function getRecordRoutes({
         path: item.path,
         name: getSectionRouteName(name, item.path, isViewing),
         component: item.component,
+        props: item.props ?? false,
         // the permission of a route replaces that of its parent
         meta: {
           permission: [

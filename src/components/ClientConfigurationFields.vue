@@ -6,7 +6,7 @@
     class="mb-2"
     multiple
     chips
-    closable-chips
+    :closable-chips="!isReadOnly"
   ></v-select>
   <v-autocomplete
     v-if="configuration.grantTypes.includes('client_credentials')"
@@ -20,17 +20,17 @@
     class="mb-2"
     autocomplete="off"
     no-filter
-    clearable
+    :clearable="!isReadOnly"
   ></v-autocomplete>
   <v-combobox
     v-model="configuration.scopes"
     :label="$t('scopes')"
-    :hint="$t('list-hint')"
+    :hint="isReadOnly ? undefined : $t('list-hint')"
     persistent-hint
     class="mb-2"
     multiple
     chips
-    closable-chips
+    :closable-chips="!isReadOnly"
   ></v-combobox>
   <v-textarea
     v-if="clientType === 2"
@@ -46,12 +46,15 @@
 import { computed, ref, watch } from "vue";
 import { useDebounceFn } from "@vueuse/core";
 import { accessApi } from "@/api";
+import { useReadOnly } from "@/composables/useReadOnly";
 import type { ClientConfiguration } from "@/portal";
 
 const props = defineProps<{
   clientType: number;
   initialIdentityName?: string;
 }>();
+
+const isReadOnly = useReadOnly();
 
 const configuration = defineModel<ClientConfiguration>({ required: true });
 
@@ -93,7 +96,12 @@ const searchIdentities = useDebounceFn(async () => {
   }
 }, 300);
 
-watch(identitySearch, () => searchIdentities());
+watch(identitySearch, () => {
+  // there is nothing to select while the client is only being viewed
+  if (!isReadOnly.value) {
+    searchIdentities();
+  }
+});
 
 watch(
   () => props.initialIdentityName,

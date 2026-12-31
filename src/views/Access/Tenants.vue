@@ -1,204 +1,156 @@
 <template>
-  <v-card flat>
-    <v-card-title class="sv-card-title">
-      <s-title :title="$t('tenants')" />
-    </v-card-title>
-    <v-divider></v-divider>
-    <s-filter-bar :bar="filterBar" :describe="describeFilter" @refresh="refresh">
-      <template v-slot:editor="{ filter }">
-        <div v-if="filter.key === 'name'" class="p-3">
-          <s-text-field v-model="specification.nameMatch" :label="t('name')" density="compact"
-            variant="solo-filled" flat hide-details clearable autofocus></s-text-field>
-        </div>
-      </template>
-    </s-filter-bar>
-    <v-divider></v-divider>
-    <s-find-in-results v-model="search" :count="displayedItems.length" :total="items.length" />
-    <s-data-table
-      :items="displayedItems"
-      :headers="headers"
-      :mobile="null"
-      mobile-breakpoint="md"
-      :loading="busy"
-    >
-      <template v-slot:no-data>
-        <div class="p-4 text-center">
-          <div>{{ t("table-empty") }}</div>
-          <s-clear-filters v-if="filterBar.hasNonDefaultFilters" class="mt-2" :bar="filterBar" />
-        </div>
-      </template>
-      <template v-slot:header.action="">
-        <s-strip v-if="sessionStore.hasPermissions(getRegisterPermission(Permissions.Tenants))">
-          <s-btn-add @click="add"></s-btn-add>
-        </s-strip>
-      </template>
-      <template v-slot:item.action="{ item }">
-        <v-btn
-          v-if="sessionStore.hasPermission(Permissions.Tenants.Manage)"
-          :icon="mdiDelete"
-          size="x-small"
-          @click.stop="remove(item)"
-        />
-      </template>
-      <template v-slot:item.name="{ item }">
-        <span class="cursor-pointer" v-tooltip="t('filter-by-value', { value: item.name })"
-          @click.stop="specification.nameMatch = item.name">{{ item.name }}</span>
-      </template>
-      <template v-slot:item.status="{ item }">
-        <v-switch
-          :model-value="item.status === 1"
-          color="primary"
-          density="compact"
-          hide-details
-          @update:model-value="setStatus(item)"
-        ></v-switch>
-      </template>
-    </s-data-table>
-  </v-card>
-  <s-drawer></s-drawer>
+  <!-- the list is only hidden, so that its filters are still there once a tenant is closed -->
+  <s-list-view v-show="!isManaging" name="tenants" :title="t('tenants')" :list="list" :views="views" :filters="filters"
+    :add-label="t('new-tenant')" :add-permission="getRegisterPermission(Permissions.Tenants)" @add="add">
+    <template #editor-name="{ specification: spec, set }">
+      <v-text-field :model-value="spec.nameMatch" :label="t('name')" autocomplete="off" density="compact"
+        variant="solo-filled" flat hide-details clearable autofocus @update:model-value="set('nameMatch', $event)" />
+    </template>
+    <template #item-actions="{ item }">
+      <s-strip>
+        <s-btn-view :permission="Permissions.Tenants.View" @click="show(item)" />
+        <v-btn v-if="sessionStore.hasPermission(Permissions.Tenants.Manage)" :icon="mdiDelete" size="x-small"
+          v-tooltip="t('remove')" @click.stop="remove(item)" />
+      </s-strip>
+    </template>
+    <template #item.name="{ item, value }">
+      <div class="flex flex-col items-start py-1">
+        <span class="cursor-pointer" v-tooltip="t('filter-by-value', { value })"
+          @click.stop="specification.nameMatch = item.name">{{ value }}</span>
+        <div class="text-sm font-normal text-neutral-600 dark:text-neutral-400">{{ item.id }}</div>
+      </div>
+    </template>
+    <template #item.status="{ item }">
+      <StatusSwitch :active="item.status === TenantStatus.Active" :permission="Permissions.Tenants.Manage"
+        :save="(active) => setStatus(item, active ? TenantStatus.Active : TenantStatus.Inactive)" />
+    </template>
+  </s-list-view>
+  <router-view v-if="isManaging" />
+  <s-drawer v-else />
 </template>
 
 <script setup lang="ts">
-import { accessApi } from "@/api";
-import { onMounted, reactive, ref } from "vue";
+import { computed, onMounted, reactive } from "vue";
 import { useI18n } from "vue-i18n";
-import { mdiDelete, mdiFormTextbox } from "@mdi/js";
-import { useDebounceFn } from "@vueuse/core";
-import { useRouter } from "vue-router";
-import { useSecureTableHeaders } from "@/composables/useSecureTableHeaders";
-import { useFilterBar, type FilterDefinition } from "@/composables/useFilterBar";
-import { useFindInResults } from "@/composables/useFindInResults";
+import { useRoute, useRouter } from "vue-router";
+import { mdiCardAccountDetailsOutline, mdiDelete, mdiFormTextbox, mdiTable } from "@mdi/js";
+import { accessApi } from "@/api";
+import ListCards from "@/components/List/ListCards.vue";
+import ListTable from "@/components/List/ListTable.vue";
+import StatusSwitch from "@/components/StatusSwitch.vue";
+import type { ListFilter } from "@/composables/useListFilters";
+import type { ListViewDefinition } from "@/composables/useListView";
+import { useRecordRoutes } from "@/composables/useRecordRoutes";
+import { useRecordStatus } from "@/composables/useRecordStatus";
+import { useSearchList } from "@/composables/useSearchList";
+import { TenantStatus } from "@/enums";
 import Permissions, { getRegisterPermission } from "@/permissions";
 import type { Tenant, TenantSpecification } from "@/portal";
-import { useSnackbarStore } from "@/stores/snackbar";
 import { useConfirmationStore } from "@/stores/confirmation";
 import { useDrawerStore } from "@/stores/drawer";
 import { useSessionStore } from "@/stores/session";
+import { useSnackbarStore } from "@/stores/snackbar";
 
-const sessionStore = useSessionStore();
+const route = useRoute();
+const router = useRouter();
 const confirmationStore = useConfirmationStore();
 const drawerStore = useDrawerStore();
+const sessionStore = useSessionStore();
+const snackbarStore = useSnackbarStore();
 const { t } = useI18n({ useScope: "global" });
-const router = useRouter();
+const { getRecordRoute } = useRecordRoutes("tenant");
+const { setStatus } = useRecordStatus({ api: accessApi, path: "v1/tenants" });
 
-const busy: Ref<boolean> = ref(false);
-const items: Ref<Tenant[]> = ref([]);
-const specification = reactive<TenantSpecification>({ nameMatch: "" });
+const specification = reactive<TenantSpecification>({});
 
-type FilterKey = "name";
-
-const filterBar = useFilterBar<FilterKey>({
-  definitions: [{ key: "name", title: t("name"), icon: mdiFormTextbox }],
-  hasValue: () => !!specification.nameMatch,
-  clear: () => {
-    specification.nameMatch = "";
+const filters: ListFilter[] = [
+  {
+    key: "name",
+    label: t("name"),
+    icon: mdiFormTextbox,
+    fields: ["nameMatch"],
+    describe: (spec) => spec.nameMatch,
   },
+];
+
+const views: ListViewDefinition[] = [
+  {
+    key: "table",
+    label: t("table"),
+    icon: mdiTable,
+    component: ListTable,
+    hideOnMobile: true,
+  },
+  {
+    key: "cards",
+    label: t("cards"),
+    icon: mdiCardAccountDetailsOutline,
+    component: ListCards,
+    options: { titleKey: "name" },
+  },
+];
+
+const list = useSearchList<Tenant>({
+  api: accessApi,
+  path: "v1/tenants/search",
+  specification,
+  headers: [
+    {
+      title: t("tenant"),
+      value: "name",
+      searchValues: ["id"],
+    },
+    {
+      permission: Permissions.Tenants.Manage,
+      title: t("active"),
+      key: "status",
+      headerProps: { class: "w-1" },
+      filterable: false,
+      showEmpty: true,
+    },
+  ],
 });
 
-const describeFilter = (filter: FilterDefinition<FilterKey>) => {
-  return specification.nameMatch
-    ? `${filter.title}: ${specification.nameMatch}`
-    : filter.title;
-};
+const { busy, refresh } = list;
 
-const headers = useSecureTableHeaders([
-  {
-    value: "action",
-    headerProps: {
-      class: "w-1",
-    },
-    permission: getRegisterPermission(Permissions.Tenants),
-    filterable: false,
-  },
-  {
-    title: t("id"),
-    value: "id",
-  },
-  {
-    title: t("name"),
-    value: "name",
-  },
-  {
-    permission: Permissions.Tenants.Manage,
-    title: t("status"),
-    key: "status",
-  },
-]);
+// a new tenant is registered in the drawer, whereas an existing one has a page of its own
+const isManaging = computed(() => !!route.params.id);
 
-const { search, displayedItems } = useFindInResults(items, headers);
+const add = () => router.push({ name: "tenant" });
 
-let latestRequest = 0;
+// a tenant can only be viewed, since the API cannot change its name
+const show = (item: Tenant) => {
+  const to = getRecordRoute(item.id, true);
 
-const refresh = async () => {
-  const request = ++latestRequest;
-
-  busy.value = true;
-
-  try {
-    const response = await accessApi.post("v1/tenants/search", specification);
-
-    // Filters are applied as they change, so a slower, earlier response should not replace a later one.
-    if (request !== latestRequest) {
-      return;
-    }
-
-    items.value = response.data;
-  } finally {
-    if (request === latestRequest) {
-      busy.value = false;
-    }
+  if (to) {
+    router.push(to);
   }
-};
-
-const refreshDebounced = useDebounceFn(refresh, 400);
-
-watch(specification, refreshDebounced, { deep: true });
-
-const setStatus = async (item: Tenant) => {
-  try {
-    item.status = item.status === 1 ? 0 : 1;
-    await accessApi.patch(`v1/tenants/${item.id}/status`, {
-      status: item.status,
-    });
-  } catch (error: any) {
-    useSnackbarStore().add({
-      message: error.toString(),
-      type: "error",
-    });
-    item.status = item.status === 1 ? 0 : 1;
-  }
-};
-
-const add = () => {
-  router.push({ name: "tenant" });
 };
 
 const remove = async (item: Tenant) => {
-  if (
-    !(await confirmationStore.show({ messageKey: "_confirmation.remove" }))
-      .confirmed
-  ) {
+  if (!(await confirmationStore.show({ messageKey: "_confirmation.remove" })).confirmed) {
     return;
   }
 
   busy.value = true;
 
-  accessApi
-    .delete(`v1/tenants/${item.id}`)
-    .then(function () {
-      refresh();
-    })
-    .finally(() => {
-      busy.value = false;
-    });
+  try {
+    await accessApi.delete(`v1/tenants/${item.id}`);
+
+    snackbarStore.requestSent();
+  } catch {
+    // the failure has already been reported by the api interceptor
+  } finally {
+    await refresh();
+  }
 };
 
 onMounted(() => {
-  refresh();
-
   drawerStore.initialize({
-    refresh: refresh,
+    refresh,
     parentPath: "/tenants",
   });
+
+  refresh();
 });
 </script>

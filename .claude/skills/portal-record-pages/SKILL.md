@@ -21,7 +21,10 @@ this text wherever the two differ. All paths are relative to `Shuttle.Portal`.
 | Routes and their permissions | `src/router/records.ts` (`getRecordRoutes`), used by the `/identities` route in `src/router/index.ts` |
 | Links to a record and its sections | `src/composables/useRecordRoutes.ts` |
 | State of the list | `src/composables/useSearchList.ts`, `useListFilters.ts` (`ListFilter`, `ListFilterPreset`), `useListView.ts` (`ListViewDefinition`) |
-| Active switch | `src/components/StatusSwitch.vue` |
+| Active switch | `src/components/StatusSwitch.vue`, with `src/composables/useRecordStatus.ts` for its request |
+| Download of the selected records | `src/composables/useJsonDownload.ts` |
+| Section that only shows details | `src/views/Access/TenantGeneral.vue`, with `src/components/DetailList.vue` |
+| Records that are only viewed | `src/views/Access/Sessions.vue`, `TenantAccessGrants.vue` (presets) and `TenantAccessLog.vue` |
 
 The shared components are registered in `src/plugins/index.ts`: `s-list-view`, `s-list`, `s-list-filter-bar`, `s-page`, `s-sections`,
 `s-read-only`, `s-btn-view` and `s-btn-edit`.
@@ -70,7 +73,6 @@ layout. Ask only when a choice would remove something a user can do today.
   remembered. Every page therefore needs the cards view, and everything that can be done in the table has to be possible on a card.
 - **Selection.** Pages with bulk actions (e.g. download) set `selectable`, use `v-model:selected`, and pass `item-value` when the id is not `id`.
   It works in both views.
-  It has only been type-checked so far, so test it properly on the first page that uses it.
 - A page without an endpoint that searches, or whose list only exists in the browser (e.g. the vault), may not fit `useSearchList`; say so
   instead of forcing it.
 
@@ -113,7 +115,7 @@ permission. Actions on the content of an expanded row (e.g. removing a redirect 
 - Check that the list still returns a record that has been deactivated, since it can otherwise not be activated again.
 - A record that is really deleted keeps its delete button and confirmation. Do not present a permanent deletion as a switch, and do not
   add a status where the API has none; propose it instead.
-- The switch has only been type-checked so far, so test it properly on the first page that uses it.
+- A third status (e.g. a removed permission) is a label next to the name, since the switch only knows active and inactive.
 
 ## 2. The management view
 
@@ -132,7 +134,8 @@ View and Edit both open the management view, with the section navigation on the 
   other, in a `<div class="grid gap-x-4 @md:grid-cols-2">` within a `<div class="@container">`. The width of the form then decides
   whether there is room for both, also in a narrow drawer.
 - **State.** The management view calls `provideRecord` with the `api`, the `path` of the endpoints and the id, and the sections call `useRecord`. This needs an
-  endpoint that returns a single record; where there is none, say so rather than searching for the record without mentioning it. Copy nested
+  endpoint that returns a single record; where there is none, use `find` (e.g. a search by id, as `SessionManagement.vue` does), and say so
+  rather than searching for the record without mentioning it. Copy nested
   lists into the state of a form, since the loaded record is otherwise changed while editing.
 - **Unsaved changes.** A section with a form uses `useRecordForm`, which saves the record and confirms that changes may be discarded.
 - **Removing** a record remains a row action of the list.

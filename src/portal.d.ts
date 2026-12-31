@@ -318,6 +318,7 @@ export type RegisterIdentity = {
 };
 
 export type RegisterPermission = {
+  id?: string;
   name: string;
   description: string;
   status: number;
@@ -352,8 +353,6 @@ export type Session = {
   tokens: SessionToken[];
   expiryDate?: Date;
   dateRegistered?: Date;
-  tab?: string;
-  permissionTenantFilter?: string;
 };
 
 export type SessionPermission = {
@@ -519,10 +518,9 @@ export type TenantAccessGrantInternal = {
 
 export type TenantAccessGrantSpecification = {
   tenantId?: string;
-  application: string;
-  shouldIncludeInactive: boolean;
-  shouldIncludeInternal: boolean;
-  isOutstanding: boolean;
+  application?: string;
+  shouldIncludeInactive?: boolean;
+  isOutstanding?: boolean;
   maximumRows: number;
 };
 
@@ -547,12 +545,11 @@ export type TenantAccessLog = {
 
 export type TenantAccessLogSpecification = {
   tenantId?: string;
-  application: string;
+  application?: string;
   tenantAccessGrantId?: string;
   outcome?: number;
   accessedAtFromInclusive?: string;
   accessedAtToExclusive?: string;
-  shouldIncludeInternal: boolean;
   pageSize: number;
 };
 
@@ -734,7 +731,6 @@ export type Client = ClientConfiguration & {
   postLogoutRedirectUris: string[];
   status: number;
   statusName: string;
-  tab?: string;
 };
 
 export type ClientSpecification = {
@@ -742,6 +738,7 @@ export type ClientSpecification = {
 };
 
 export type RegisterClient = ClientConfiguration & {
+  id?: string;
   clientId: string;
   clientType: number;
   applicationType: number;

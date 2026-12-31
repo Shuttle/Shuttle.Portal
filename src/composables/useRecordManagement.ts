@@ -48,12 +48,14 @@ type RecordManagement<T> = {
   change: (change: RecordChange<T>) => Promise<RecordChangeResult>;
 };
 
-type Options = {
+type Options<T> = {
   // The API that has the endpoints, e.g. `accessApi`.
   api: AxiosInstance;
   // The path of the endpoints, e.g. `v1/identities`.
   path: string;
   id: () => string;
+  // Loads the record when there is no endpoint that returns a single record at the path, e.g. by using a search.
+  find?: (id: string) => Promise<T | undefined>;
 };
 
 const recordKey: InjectionKey<RecordManagement<any>> = Symbol("record");
@@ -63,7 +65,8 @@ export function provideRecord<T>({
   api,
   path,
   id,
-}: Options): RecordManagement<T> {
+  find,
+}: Options<T>): RecordManagement<T> {
   const route = useRoute();
   const drawerStore = useDrawerStore();
   const snackbarStore = useSnackbarStore();
@@ -92,7 +95,9 @@ export function provideRecord<T>({
   };
 
   const fetch = async (recordId: string) =>
-    (await send({ method: "get", url: `${path}/${recordId}` })).data as T;
+    (find
+      ? await find(recordId)
+      : (await send({ method: "get", url: `${path}/${recordId}` })).data) as T;
 
   const load = async () => {
     const recordId = id();

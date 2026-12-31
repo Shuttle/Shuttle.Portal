@@ -1,317 +1,193 @@
 <template>
-  <v-card flat>
-    <v-card-title class="sv-card-title">
-      <s-title :title="$t('permissions')" />
-    </v-card-title>
-    <v-divider></v-divider>
-    <s-filter-bar :bar="filterBar" :describe="describeFilter" @refresh="refresh">
-      <template v-slot:editor="{ filter }">
-        <div v-if="filter.key === 'name'" class="p-3">
-          <s-text-field v-model="specification.nameMatch" :label="t('name')" density="compact"
-            variant="solo-filled" flat hide-details clearable autofocus></s-text-field>
+  <!-- the list is only hidden, so that its filters are still there once a permission is closed -->
+  <s-list-view v-show="!isManaging" v-model:selected="selected" name="permissions" :title="t('permissions')" :list="list"
+    :views="views" :filters="filters" :selectable="canManage" :add-label="t('new-permission')"
+    :add-permission="getRegisterPermission(Permissions.Permissions)" @add="add">
+    <template #actions>
+      <v-btn v-if="canManage && selected.length" :icon="mdiDownload" size="x-small" :aria-label="t('download')"
+        v-tooltip="t('download')" @click="download" />
+      <v-btn v-if="sessionStore.hasPermissions(getRegisterPermission(Permissions.Permissions))" :icon="mdiUpload"
+        size="x-small" :aria-label="t('permission-upload')" v-tooltip="t('permission-upload')" @click="upload" />
+    </template>
+    <template #editor-name="{ specification: spec, set }">
+      <v-text-field :model-value="spec.nameMatch" :label="t('name')" autocomplete="off" density="compact"
+        variant="solo-filled" flat hide-details clearable autofocus @update:model-value="set('nameMatch', $event)" />
+    </template>
+    <template #item-actions="{ item }">
+      <s-strip>
+        <s-btn-view :permission="Permissions.Permissions.View" @click="show(item, true)" />
+        <s-btn-edit v-if="canEdit(item)" @click="show(item)" />
+        <v-btn v-if="canManage && item.status !== PermissionStatus.Removed" :icon="mdiDelete" size="x-small"
+          v-tooltip="t('remove')" @click.stop="remove(item)" />
+      </s-strip>
+    </template>
+    <template #item.name="{ item, value }">
+      <div class="flex flex-col items-start py-1">
+        <div class="flex flex-row flex-wrap items-center gap-2">
+          <span class="cursor-pointer" v-tooltip="t('filter-by-value', { value })"
+            @click.stop="specification.nameMatch = item.name">{{ value }}</span>
+          <v-chip v-if="item.status === PermissionStatus.Removed" size="x-small" color="error" variant="tonal">
+            {{ t("removed") }}
+          </v-chip>
         </div>
-      </template>
-    </s-filter-bar>
-    <v-divider></v-divider>
-    <s-find-in-results v-model="search" :count="displayedItems.length" :total="items.length" />
-    <s-data-table
-      :items="displayedItems"
-      :headers="headers"
-      :mobile="null"
-      mobile-breakpoint="md"
-      :loading="busy"
-      :show-select="sessionStore.hasPermission(Permissions.Permissions.Manage)"
-      v-model="selected"
-    >
-      <template v-slot:no-data>
-        <div class="p-4 text-center">
-          <div>{{ t("table-empty") }}</div>
-          <s-clear-filters v-if="filterBar.hasNonDefaultFilters" class="mt-2" :bar="filterBar" />
+        <div v-if="item.description" class="text-sm font-normal text-neutral-600 dark:text-neutral-400">
+          {{ item.description }}
         </div>
-      </template>
-      <template v-slot:header.action="">
-        <div
-          class="flex flex-row items-center gap-2"
-          v-if="sessionStore.hasPermissions(getRegisterPermission(Permissions.Permissions))"
-        >
-          <s-btn-add @click="add"></s-btn-add>
-          <v-btn :icon="mdiUpload" size="x-small" @click="upload"></v-btn>
-          <v-btn
-            :icon="mdiDownload"
-            size="x-small"
-            @click="download"
-            v-if="selected.length"
-          ></v-btn>
-        </div>
-      </template>
-      <template v-slot:item.status="{ item }">
-        <div class="flex flex-row items-center my-2">
-          <v-btn-toggle v-model="item.status" variant="outlined" divided>
-            <v-btn
-              v-for="status in statuses"
-              v-bind:key="status.value"
-              size="x-small"
-              density="compact"
-              :disabled="item.working"
-              :value="status.value"
-              @click.prevent="setStatus(item)"
-              >{{ status.text }}</v-btn
-            >
-          </v-btn-toggle>
-          <div
-            v-if="item.working"
-            class="flex flex-row items-center justify-center ml-2"
-          >
-            <v-icon :icon="mdiTimerSand"></v-icon>
-          </div>
-        </div>
-      </template>
-      <template v-slot:item.name="{ item }">
-        <div class="flex items-center">
-          <span class="grow cursor-pointer" v-tooltip="t('filter-by-value', { value: item.name })"
-            @click.stop="specification.nameMatch = item.name">{{ item.name }}</span>
-          <s-btn-edit
-            v-if="sessionStore.hasPermission(Permissions.Permissions.Manage)"
-            @click.stop="rename(item)"
-            class="flex-none"
-          />
-        </div>
-      </template>
-      <template v-slot:item.description="{ item }">
-        <div class="flex items-center">
-          <div class="grow">{{ item.description }}</div>
-          <s-btn-edit
-            v-if="sessionStore.hasPermission(Permissions.Permissions.Manage)"
-            @click.stop="description(item)"
-            class="flex-none"
-          />
-        </div>
-      </template>
-    </s-data-table>
-  </v-card>
-  <s-drawer></s-drawer>
+      </div>
+    </template>
+    <template #item.status="{ item }">
+      <StatusSwitch :active="item.status === PermissionStatus.Active" :permission="Permissions.Permissions.Manage"
+        :save="(active) => setStatus(item, active ? PermissionStatus.Active : PermissionStatus.Deactivated)" />
+    </template>
+  </s-list-view>
+  <router-view v-if="isManaging" />
+  <s-drawer v-else />
 </template>
 
 <script setup lang="ts">
-import { accessApi } from "@/api";
 import { computed, onMounted, reactive, ref } from "vue";
 import { useI18n } from "vue-i18n";
-import { mdiTimerSand, mdiDownload, mdiUpload, mdiFormTextbox } from "@mdi/js";
-import { useDebounceFn } from "@vueuse/core";
-import { useRouter } from "vue-router";
-import { useSecureTableHeaders } from "@/composables/useSecureTableHeaders";
-import { useFilterBar, type FilterDefinition } from "@/composables/useFilterBar";
-import { useFindInResults } from "@/composables/useFindInResults";
+import { useRoute, useRouter } from "vue-router";
+import {
+  mdiCardAccountDetailsOutline,
+  mdiDelete,
+  mdiDownload,
+  mdiFormTextbox,
+  mdiTable,
+  mdiUpload,
+} from "@mdi/js";
+import { accessApi } from "@/api";
+import ListCards from "@/components/List/ListCards.vue";
+import ListTable from "@/components/List/ListTable.vue";
+import StatusSwitch from "@/components/StatusSwitch.vue";
+import { useJsonDownload } from "@/composables/useJsonDownload";
+import type { ListFilter } from "@/composables/useListFilters";
+import type { ListViewDefinition } from "@/composables/useListView";
+import { useRecordRoutes } from "@/composables/useRecordRoutes";
+import { useRecordStatus } from "@/composables/useRecordStatus";
+import { useSearchList } from "@/composables/useSearchList";
+import { PermissionStatus } from "@/enums";
 import Permissions, { getRegisterPermission } from "@/permissions";
-import type { Permission, PermissionSpecification } from "@/portal";
-import { useSessionStore } from "@/stores/session";
-import { usePermissionStatuses } from "@/composables/useData";
+import type { Permission } from "@/portal";
+import { useConfirmationStore } from "@/stores/confirmation";
 import { useDrawerStore } from "@/stores/drawer";
+import { useSessionStore } from "@/stores/session";
 
+const route = useRoute();
+const router = useRouter();
+const confirmationStore = useConfirmationStore();
+const drawerStore = useDrawerStore();
 const sessionStore = useSessionStore();
 const { t } = useI18n({ useScope: "global" });
-const router = useRouter();
-const drawerStore = useDrawerStore();
+const { getRecordRoute } = useRecordRoutes("permission");
+const { setStatus } = useRecordStatus({ api: accessApi, path: "v1/permissions" });
 
-const busy: Ref<boolean> = ref(false);
-const selected: Ref<string[]> = ref([]);
-let timeoutId: ReturnType<typeof setTimeout> | undefined;
+const selected = ref<string[]>([]);
 
-type PermissionItem = Permission & {
-  working: boolean;
-};
+const specification = reactive<{ nameMatch?: string }>({});
 
-const statuses = usePermissionStatuses();
-
-const specification = reactive<PermissionSpecification>({ nameMatch: "" });
-
-type FilterKey = "name";
-
-const filterBar = useFilterBar<FilterKey>({
-  definitions: [{ key: "name", title: t("name"), icon: mdiFormTextbox }],
-  hasValue: () => !!specification.nameMatch,
-  clear: () => {
-    specification.nameMatch = "";
+const filters: ListFilter[] = [
+  {
+    key: "name",
+    label: t("name"),
+    icon: mdiFormTextbox,
+    fields: ["nameMatch"],
+    describe: (spec) => spec.nameMatch,
   },
+];
+
+const sortBy = [{ key: "name", order: "asc" }];
+
+const views: ListViewDefinition[] = [
+  {
+    key: "table",
+    label: t("table"),
+    icon: mdiTable,
+    component: ListTable,
+    hideOnMobile: true,
+    options: { sortBy },
+  },
+  {
+    key: "cards",
+    label: t("cards"),
+    icon: mdiCardAccountDetailsOutline,
+    component: ListCards,
+    options: { titleKey: "name", sortBy },
+  },
+];
+
+const list = useSearchList<Permission>({
+  api: accessApi,
+  path: "v1/permissions/search",
+  specification,
+  headers: [
+    {
+      title: t("permission"),
+      value: "name",
+      searchValues: ["description"],
+    },
+    {
+      title: t("active"),
+      key: "status",
+      headerProps: { class: "w-1" },
+      filterable: false,
+      showEmpty: true,
+    },
+  ],
 });
 
-const describeFilter = (filter: FilterDefinition<FilterKey>) => {
-  return specification.nameMatch
-    ? `${filter.title}: ${specification.nameMatch}`
-    : filter.title;
+const { busy, refresh } = list;
+
+// a new permission is registered in the drawer, whereas an existing one has pages of its own
+const isManaging = computed(() => !!route.params.id);
+
+const canManage = computed(() => sessionStore.hasPermission(Permissions.Permissions.Manage));
+
+const canEdit = (item: Permission) => !!getRecordRoute(item.id, false);
+
+const add = () => router.push({ name: "permission" });
+
+const upload = () => router.push({ name: "permission-upload" });
+
+const show = (item: Permission, isViewing = false) => {
+  const to = getRecordRoute(item.id, isViewing);
+
+  if (to) {
+    router.push(to);
+  }
 };
 
-const headers = useSecureTableHeaders([
-  {
-    value: "action",
-    headerProps: {
-      class: "w-1",
-    },
-    permission: getRegisterPermission(Permissions.Permissions),
-    filterable: false,
-  },
-  {
-    title: t("status"),
-    value: "status",
-    headerProps: {
-      class: "xl:w-72",
-    },
-    permission: Permissions.Permissions.Manage,
-    filterable: false,
-  },
-  {
-    headerProps: {
-      class: "w-96",
-    },
-    title: t("permission"),
-    value: "name",
-  },
-  {
-    title: t("description"),
-    value: "description",
-  },
-]);
-
-const items: Ref<PermissionItem[]> = ref([]);
-
-const workingItems = computed(() => {
-  return items.value.filter((item: any) => {
-    return item.working;
-  });
-});
-
-const workingCount = computed(() => {
-  return workingItems.value.length;
-});
-
-const getPermissionItem = (id: string): PermissionItem | undefined => {
-  return items.value.find((item: PermissionItem) => {
-    return item.id === id;
-  });
-};
-
-const getWorkingPermissions = async () => {
-  if (workingCount.value === 0) {
+// a permission that has been removed remains in the list, and can be activated again
+const remove = async (item: Permission) => {
+  if (!(await confirmationStore.show({ messageKey: "_confirmation.remove" })).confirmed) {
     return;
   }
-
-  try {
-    const response = await accessApi.post(`v1/permissions/search`, {
-      ids: workingItems.value.map((item) => item.id),
-    });
-
-    response.data.forEach((item: PermissionItem) => {
-      const permission = getPermissionItem(item.id);
-
-      if (!permission) {
-        return;
-      }
-
-      permission.working = permission.status !== item.status;
-    });
-  } finally {
-    timeoutId = setTimeout(() => {
-      getWorkingPermissions();
-    }, 1000);
-  }
-};
-
-const { search, displayedItems } = useFindInResults(items, headers);
-
-let latestRequest = 0;
-
-const refresh = async () => {
-  const request = ++latestRequest;
 
   busy.value = true;
 
   try {
-    const response = await accessApi.post(
-      "v1/permissions/search",
-      specification,
-    );
-
-    // Filters are applied as they change, so a slower, earlier response should not replace a later one.
-    if (request !== latestRequest) {
-      return;
-    }
-
-    items.value = response?.data;
+    await setStatus(item, PermissionStatus.Removed);
+  } catch {
+    // the failure has already been reported by the api interceptor
   } finally {
-    if (request === latestRequest) {
-      busy.value = false;
-    }
+    busy.value = false;
   }
 };
 
-const refreshDebounced = useDebounceFn(refresh, 400);
-
-watch(specification, refreshDebounced, { deep: true });
-
-const setStatus = async (permission: PermissionItem) => {
-  permission.working = true;
-
-  try {
-    await accessApi.patch(`v1/permissions/${permission.id}/status`, {
-      status: permission.status,
-    });
-
-    getWorkingPermissions();
-  } finally {
-    permission.working = false;
-  }
-};
-
-const add = () => {
-  router.push({ name: "permission" });
-};
-
-const upload = () => {
-  router.push({ name: "permission-upload" });
-};
-
-const rename = (item: PermissionItem) => {
-  router.push({ name: "permission-rename", params: { id: item.id } });
-};
-
-const description = (item: PermissionItem) => {
-  router.push({ name: "permission-description", params: { id: item.id } });
-};
-
-const download = async () => {
-  if (selected.value.length === 0) {
-    return;
-  }
-
-  const response = await accessApi.post(
-    "v1/permissions/download",
-    selected.value,
-    { responseType: "blob" },
-  );
-
-  const blob = new Blob([response.data], { type: "application/json" });
-  const url = window.URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = "permissions.json";
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-};
-
-onMounted(() => {
-  refresh();
-
-  drawerStore.initialize({
-    refresh: refresh,
-    parentPath: "/permissions",
-  });
+const downloadPermissions = useJsonDownload({
+  api: accessApi,
+  path: "v1/permissions/download",
+  fileName: "permissions.json",
 });
 
-onBeforeUnmount(() => {
-  if (timeoutId) {
-    clearTimeout(timeoutId);
-    timeoutId = undefined;
-  }
+const download = () => downloadPermissions(selected.value);
+
+onMounted(() => {
+  drawerStore.initialize({
+    refresh,
+    parentPath: "/permissions",
+  });
+
+  refresh();
 });
 </script>

@@ -16,6 +16,7 @@
     "revoke-tenant-access": "Are you sure that you want to revoke this access?  It ends immediately, and cannot be restored."
   },
   "_messages": {
+    "client-secret-not-allowed": "A public client cannot have a secret.",
     "deferred-cleared": "The deferral of {count} projection(s) has been cleared.",
     "fetching-oauth-providers": "(fetching authentication providers)",
     "file-required": "File is required",
@@ -88,6 +89,9 @@
   "matrices": "Matrices",
   "matrix": "Matrix",
   "matrix-name": "Matrix name",
+  "new-client": "New client",
+  "new-permission": "New permission",
+  "new-tenant": "New tenant",
   "operation": "Operation",
   "operations": "Operations",
   "passed": "Passed",
@@ -96,6 +100,9 @@
   "row": "Row",
   "row-argument": "Row argument",
   "run": "Run",
+  "session": "Session",
+  "tenant-access-grant": "Tenant access grant",
+  "tenant-access-log-entry": "Access log entry",
   "test": "Test",
   "tests": "Tests",
   "test-name": "Test name",
