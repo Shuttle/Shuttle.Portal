@@ -38,6 +38,7 @@ import { useDisplay } from "vuetify";
 import type { ListFilter, ListFilterPreset } from "@/composables/useListFilters";
 import type { ListViewDefinition } from "@/composables/useListView";
 import type { SearchList } from "@/composables/useSearchList";
+import type { RequiredPermissions } from "@/portal";
 
 type Props = {
   // identifies the list when remembering the view that has been selected
@@ -54,7 +55,7 @@ type Props = {
   selectable?: boolean;
   // there is no add button without a label
   addLabel?: string;
-  addPermission?: string;
+  addPermission?: RequiredPermissions;
 };
 
 const props = withDefaults(defineProps<Props>(), {

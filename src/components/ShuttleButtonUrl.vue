@@ -1,7 +1,6 @@
 <template>
   <v-btn
     v-if="shouldShow()"
-    v-bind="props"
     :icon="mdiOpenInNew"
     v-tooltip="getTooltip()"
     variant="tonal"
@@ -13,13 +12,14 @@
 </template>
 
 <script setup lang="ts">
+import type { RequiredPermissions } from "@/portal";
 import { useSessionStore } from "@/stores/session";
 import { mdiOpenInNew } from "@mdi/js";
 
 const sessionStore = useSessionStore();
 
 type Props = {
-  permission?: string;
+  permission?: RequiredPermissions;
   tooltip?: string;
   tooltipName?: string;
   tooltipNameOnly?: boolean;
@@ -51,6 +51,6 @@ const getTooltip = () => {
 };
 
 const shouldShow = () => {
-  return !props.permission || sessionStore.hasPermission(props.permission);
+  return sessionStore.hasPermissions(props.permission);
 };
 </script>

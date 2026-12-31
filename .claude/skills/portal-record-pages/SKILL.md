@@ -62,7 +62,7 @@ layout. Ask only when a choice would remove something a user can do today.
   ```
 
   `canEdit` uses `getRecordRoute(item.id, false)`, which is `undefined` when no section may be changed, together with any rule of the record.
-- The add button is `add-label`, `add-permission` (the `Register` permission) and `@add`; it needs a `new-{record}` text. Other buttons of the
+- The add button is `add-label`, `add-permission` (`getRegisterPermission(Permissions.Roles)`) and `@add`; it needs a `new-{record}` text. Other buttons of the
   page (e.g. upload and download) go in the `#actions` slot.
 - Offer the `table` (`ListTable`) and `cards` (`ListCards`) views, with `titleKey` and `subtitleKey` for the cards. These refer to the `key`
   of a field, or its `value` when that is a string.
@@ -179,7 +179,7 @@ View shows the same sections as Edit, by using the same components, but nothing 
 
 ```ts
 children: [
-  { path: "role", name: "role", component: /* the drawer, to add */, meta: { permission: Permissions.Roles.Register } },
+  { path: "role", name: "role", component: /* the drawer, to add */, meta: { permission: getRegisterPermission(Permissions.Roles) } },
   ...getRecordRoutes({
     name: "role",
     component: () => import("../views/Access/RoleManagement.vue"),
@@ -193,12 +193,14 @@ children: [
 ```
 
 - **`Register` is only ever used on `POST` verbs that register a new record**, since it explicitly allows a caller to register, but not to
-  manage. Changing a record requires `Manage`, and removing it requires `Remove`. The Portal follows this rule for every button and route.
+  manage. `Manage` also permits registering, so use `getRegisterPermission` (from `@/permissions`), which accepts either. Changing a record requires
+  `Manage`, and removing it requires `Remove`. The Portal follows this rule for every button and route.
 - Look up the permission that the API requires for every endpoint that a section uses. Where it differs from the rule, keep to the rule in the
   Portal, and report the endpoint, since the API then has to be changed too. Shuttle.Access has followed the rule since 2026-12-31.
   Do not change another repository without being asked.
 - `permissions` of a section are required **in addition to** those of the record, separately for `View` and `Manage`. Declare them when its endpoints require
   something else.
+- An array of permissions means that every one is required; use `{ anyPermission: [...] }` when any one of them is sufficient.
 - Some permissions only apply in the system tenant (see `hasPermission` in `src/stores/session.ts`). Use `{ tenantPermission: "..." }` for one that is
   checked in the tenant of the session. When a section can be changed in any tenant but others cannot, the record has the tenant permission, and the
   others add the plain one, as the identity routes do.

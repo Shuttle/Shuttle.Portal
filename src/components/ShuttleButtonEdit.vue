@@ -1,7 +1,6 @@
 <template>
   <v-btn
     v-if="shouldShow()"
-    v-bind="props"
     :icon="mdiPencil"
     v-tooltip="t('edit')"
     size="x-small"
@@ -11,6 +10,7 @@
 </template>
 
 <script setup lang="ts">
+import type { RequiredPermissions } from "@/portal";
 import { useSessionStore } from "@/stores/session";
 import { mdiPencil } from "@mdi/js";
 import { useI18n } from "vue-i18n";
@@ -19,7 +19,7 @@ const { t } = useI18n({ useScope: "global" });
 const sessionStore = useSessionStore();
 
 const props = defineProps<{
-  permission?: string;
+  permission?: RequiredPermissions;
 }>();
 
 const emit = defineEmits<{
@@ -27,6 +27,6 @@ const emit = defineEmits<{
 }>();
 
 const shouldShow = () => {
-  return !props.permission || sessionStore.hasPermission(props.permission);
+  return sessionStore.hasPermissions(props.permission);
 };
 </script>

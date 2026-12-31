@@ -1,3 +1,5 @@
+import type { AnyPermission } from "@/portal";
+
 const Permissions = {
   Clients: {
     Manage: "access://clients/manage",
@@ -78,5 +80,10 @@ const Permissions = {
     Manage: "abacus://tests/manage",
   },
 };
+
+// A record may be registered with the permission to do only that, or with the permission to manage the records.
+export const getRegisterPermission = (permissions: { Register: string; Manage: string }): AnyPermission => ({
+  anyPermission: [permissions.Register, permissions.Manage],
+});
 
 export default Permissions;

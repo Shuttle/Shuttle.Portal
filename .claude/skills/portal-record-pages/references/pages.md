@@ -26,12 +26,9 @@ decide with the user how the record is loaded.
 
 ### Permissions to correct along the way
 
-`Register` is only for registering with `POST`. These routes, and the add buttons that lead to them, required `Manage` to add a record: Permissions
-and Tenants (Roles has been corrected). They change to `Register` when the page is converted. The scheduling, workflow and Abacus permissions have no `Register`, so adding
+`Register` is only for registering with `POST`, which `Manage` permits as well. The routes and add buttons of Permissions, Tenants, Roles, Clients and
+Identities have been corrected and use `getRegisterPermission`; keep that when a page is converted. The scheduling, workflow and Abacus permissions have no `Register`, so adding
 keeps using `Manage` there; do not invent a permission that the API does not have.
-
-`POST /v1/roles` does not require `Roles.Register`, but `Tenants.Manage`. The Portal follows the rule and shows the button with `Roles.Register`, so
-adding a role fails without `Tenants.Manage` until the API has been changed.
 
 ### Abacus
 

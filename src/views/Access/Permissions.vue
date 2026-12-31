@@ -32,7 +32,7 @@
       <template v-slot:header.action="">
         <div
           class="flex flex-row items-center gap-2"
-          v-if="sessionStore.hasPermission(Permissions.Permissions.Manage)"
+          v-if="sessionStore.hasPermissions(getRegisterPermission(Permissions.Permissions))"
         >
           <s-btn-add @click="add"></s-btn-add>
           <v-btn :icon="mdiUpload" size="x-small" @click="upload"></v-btn>
@@ -102,7 +102,7 @@ import { useRouter } from "vue-router";
 import { useSecureTableHeaders } from "@/composables/useSecureTableHeaders";
 import { useFilterBar, type FilterDefinition } from "@/composables/useFilterBar";
 import { useFindInResults } from "@/composables/useFindInResults";
-import Permissions from "@/permissions";
+import Permissions, { getRegisterPermission } from "@/permissions";
 import type { Permission, PermissionSpecification } from "@/portal";
 import { useSessionStore } from "@/stores/session";
 import { usePermissionStatuses } from "@/composables/useData";
@@ -147,7 +147,7 @@ const headers = useSecureTableHeaders([
     headerProps: {
       class: "w-1",
     },
-    permission: Permissions.Permissions.Manage,
+    permission: getRegisterPermission(Permissions.Permissions),
     filterable: false,
   },
   {

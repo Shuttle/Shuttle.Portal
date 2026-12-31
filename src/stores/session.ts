@@ -6,6 +6,7 @@ import { ref, computed } from "vue";
 import configuration from "@/configuration";
 import { i18n } from "@/i18n";
 import type {
+  RequiredPermission,
   RequiredPermissions,
   SessionPermission,
   Session,
@@ -247,15 +248,19 @@ export const useSessionStore = defineStore("session", () => {
     return matchesActivePermission(permission);
   };
 
+  const isPermitted = (required: RequiredPermission): boolean => {
+    if (typeof required === "string") {
+      return hasPermission(required);
+    }
+
+    return "anyPermission" in required
+      ? required.anyPermission.some(isPermitted)
+      : hasTenantPermission(required.tenantPermission);
+  };
+
   // Whether everything that a route (or one of its sections) requires has been granted.
   const hasPermissions = (required?: RequiredPermissions) => {
-    return [required ?? []]
-      .flat()
-      .every((item) =>
-        typeof item === "string"
-          ? hasPermission(item)
-          : hasTenantPermission(item.tenantPermission),
-      );
+    return [required ?? []].flat().every(isPermitted);
   };
 
   const systemTenantActive = computed(() => {

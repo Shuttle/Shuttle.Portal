@@ -1,7 +1,6 @@
 <template>
   <v-btn
     v-if="shouldShow()"
-    v-bind="props"
     @click.stop="emit('click', $event)"
     variant="tonal"
   >
@@ -10,12 +9,13 @@
 </template>
 
 <script setup lang="ts">
+import type { RequiredPermissions } from "@/portal";
 import { useSessionStore } from "@/stores/session";
 
 const sessionStore = useSessionStore();
 
 const props = defineProps<{
-  permission?: string;
+  permission?: RequiredPermissions;
 }>();
 
 const emit = defineEmits<{
@@ -23,6 +23,6 @@ const emit = defineEmits<{
 }>();
 
 const shouldShow = () => {
-  return !props.permission || sessionStore.hasPermission(props.permission);
+  return sessionStore.hasPermissions(props.permission);
 };
 </script>

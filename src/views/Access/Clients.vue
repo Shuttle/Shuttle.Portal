@@ -32,7 +32,7 @@
         </div>
       </template>
       <template v-slot:header.action="">
-        <s-strip v-if="sessionStore.hasPermission(Permissions.Clients.Register)">
+        <s-strip v-if="sessionStore.hasPermissions(getRegisterPermission(Permissions.Clients))">
           <s-btn-add @click="add"></s-btn-add>
         </s-strip>
       </template>
@@ -108,7 +108,7 @@ import { useRouter } from "vue-router";
 import { useSecureTableHeaders } from "@/composables/useSecureTableHeaders";
 import { useFilterBar, type FilterDefinition } from "@/composables/useFilterBar";
 import { useFindInResults } from "@/composables/useFindInResults";
-import Permissions from "@/permissions";
+import Permissions, { getRegisterPermission } from "@/permissions";
 import ClientRedirectUris from "@/components/ClientRedirectUris.vue";
 import type { Client, ClientSpecification } from "@/portal";
 import { useConfirmationStore } from "@/stores/confirmation";

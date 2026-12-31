@@ -2,11 +2,11 @@
   <!-- the list is only hidden, so that its filters are still there once a role is closed -->
   <s-list-view v-show="!isManaging" v-model:selected="selected" name="roles" :title="t('roles')" :list="list"
     :views="views" :filters="filters" :selectable="canDownload" :add-label="t('new-role')"
-    :add-permission="Permissions.Roles.Register" @add="add">
+    :add-permission="getRegisterPermission(Permissions.Roles)" @add="add">
     <template #actions>
       <v-btn v-if="canDownload && selected.length" :icon="mdiDownload" size="x-small" :aria-label="t('download')"
         v-tooltip="t('download')" @click="download" />
-      <v-btn v-if="sessionStore.hasPermission(Permissions.Roles.Register)" :icon="mdiUpload" size="x-small"
+      <v-btn v-if="sessionStore.hasPermissions(getRegisterPermission(Permissions.Roles))" :icon="mdiUpload" size="x-small"
         :aria-label="t('role-upload')" v-tooltip="t('role-upload')" @click="upload" />
     </template>
     <template #editor-name="{ specification: spec, set }">
@@ -46,7 +46,7 @@ import type { ListFilter } from "@/composables/useListFilters";
 import type { ListViewDefinition } from "@/composables/useListView";
 import { useRecordRoutes } from "@/composables/useRecordRoutes";
 import { useSearchList } from "@/composables/useSearchList";
-import Permissions from "@/permissions";
+import Permissions, { getRegisterPermission } from "@/permissions";
 import type { Role } from "@/portal";
 import { useConfirmationStore } from "@/stores/confirmation";
 import { useDrawerStore } from "@/stores/drawer";

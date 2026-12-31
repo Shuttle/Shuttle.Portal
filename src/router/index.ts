@@ -2,7 +2,7 @@ import type { RouteRecordRaw } from "vue-router";
 import { createRouter, createWebHistory } from "vue-router";
 import { useSessionStore } from "@/stores/session";
 import { useSnackbarStore } from "@/stores/snackbar";
-import Permissions from "../permissions";
+import Permissions, { getRegisterPermission } from "../permissions";
 import type { RequiredPermissions } from "@/portal";
 import { i18n } from "@/i18n";
 import { getRecordRoutes } from "./records";
@@ -35,7 +35,7 @@ const routes: Array<RouteRecordRaw> = [
         name: "identity",
         component: () => import("../views/Access/Identity.vue"),
         meta: {
-          permission: Permissions.Identities.Register,
+          permission: getRegisterPermission(Permissions.Identities),
         },
       },
       ...getRecordRoutes({
@@ -105,7 +105,7 @@ const routes: Array<RouteRecordRaw> = [
         name: "permission",
         component: () => import("../views/Access/Permission.vue"),
         meta: {
-          permission: Permissions.Permissions.Manage,
+          permission: getRegisterPermission(Permissions.Permissions),
         },
       },
       {
@@ -131,7 +131,7 @@ const routes: Array<RouteRecordRaw> = [
         name: "permission-upload",
         component: () => import("../views/Access/PermissionUpload.vue"),
         meta: {
-          permission: Permissions.Permissions.Manage,
+          permission: getRegisterPermission(Permissions.Permissions),
         },
       },
     ],
@@ -149,7 +149,7 @@ const routes: Array<RouteRecordRaw> = [
         name: "role",
         component: () => import("../views/Access/Role.vue"),
         meta: {
-          permission: Permissions.Roles.Register,
+          permission: getRegisterPermission(Permissions.Roles),
         },
       },
       {
@@ -157,7 +157,7 @@ const routes: Array<RouteRecordRaw> = [
         name: "role-upload",
         component: () => import("../views/Access/RoleUpload.vue"),
         meta: {
-          permission: Permissions.Roles.Register,
+          permission: getRegisterPermission(Permissions.Roles),
         },
       },
       ...getRecordRoutes({
@@ -206,7 +206,7 @@ const routes: Array<RouteRecordRaw> = [
         name: "client",
         component: () => import("../views/Access/Client.vue"),
         meta: {
-          permission: Permissions.Clients.Register,
+          permission: getRegisterPermission(Permissions.Clients),
         },
       },
       {
@@ -250,7 +250,7 @@ const routes: Array<RouteRecordRaw> = [
         name: "tenant",
         component: () => import("../views/Access/Tenant.vue"),
         meta: {
-          permission: Permissions.Tenants.Manage,
+          permission: getRegisterPermission(Permissions.Tenants),
         },
       },
     ],

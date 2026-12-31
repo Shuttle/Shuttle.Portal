@@ -28,7 +28,7 @@
         </div>
       </template>
       <template v-slot:header.action="">
-        <s-strip v-if="sessionStore.hasPermission(Permissions.Tenants.Manage)">
+        <s-strip v-if="sessionStore.hasPermissions(getRegisterPermission(Permissions.Tenants))">
           <s-btn-add @click="add"></s-btn-add>
         </s-strip>
       </template>
@@ -68,7 +68,7 @@ import { useRouter } from "vue-router";
 import { useSecureTableHeaders } from "@/composables/useSecureTableHeaders";
 import { useFilterBar, type FilterDefinition } from "@/composables/useFilterBar";
 import { useFindInResults } from "@/composables/useFindInResults";
-import Permissions from "@/permissions";
+import Permissions, { getRegisterPermission } from "@/permissions";
 import type { Tenant, TenantSpecification } from "@/portal";
 import { useSnackbarStore } from "@/stores/snackbar";
 import { useConfirmationStore } from "@/stores/confirmation";
@@ -107,7 +107,7 @@ const headers = useSecureTableHeaders([
     headerProps: {
       class: "w-1",
     },
-    permission: Permissions.Tenants.Manage,
+    permission: getRegisterPermission(Permissions.Tenants),
     filterable: false,
   },
   {

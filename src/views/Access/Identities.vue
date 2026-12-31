@@ -1,7 +1,7 @@
 <template>
   <!-- the list is only hidden, so that its filters are still there once an identity is closed -->
   <s-list-view v-show="!isManaging" name="identities" :title="t('identities')" :list="list" :views="views"
-    :filters="filters" :add-label="t('new-identity')" :add-permission="Permissions.Identities.Register" @add="add">
+    :filters="filters" :add-label="t('new-identity')" :add-permission="getRegisterPermission(Permissions.Identities)" @add="add">
     <template #editor-name="{ specification: spec, set }">
       <v-text-field :model-value="spec.nameMatch" :label="t('name')" autocomplete="off" density="compact"
         variant="solo-filled" flat hide-details clearable autofocus @update:model-value="set('nameMatch', $event)" />
@@ -63,7 +63,7 @@ import type { ListViewDefinition } from "@/composables/useListView";
 import { useRecordRoutes } from "@/composables/useRecordRoutes";
 import { useSearchList } from "@/composables/useSearchList";
 import { useSignInMethods } from "@/composables/useSignInMethods";
-import Permissions from "@/permissions";
+import Permissions, { getRegisterPermission } from "@/permissions";
 import type { Identity } from "@/portal";
 import { useConfirmationStore } from "@/stores/confirmation";
 import { useDrawerStore } from "@/stores/drawer";

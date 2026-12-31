@@ -11,7 +11,7 @@ export function useSecureTableHeaders(fields: any) {
       !item.permission ||
       (typeof item.permission === "function"
         ? item.permission()
-        : sessionStore.hasPermission(item.permission));
+        : sessionStore.hasPermissions(item.permission));
 
     if (allowed) {
       securedFields.value.push(item);

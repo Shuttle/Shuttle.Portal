@@ -272,11 +272,15 @@ export type TenantPermission = {
   tenantPermission: string;
 };
 
+// At least one of the permissions is required; e.g. a record may be registered with either `Register` or `Manage`.
+export type AnyPermission = {
+  anyPermission: (string | TenantPermission)[];
+};
+
+export type RequiredPermission = string | TenantPermission | AnyPermission;
+
 // Every one of the permissions is required.
-export type RequiredPermissions =
-  | string
-  | TenantPermission
-  | (string | TenantPermission)[];
+export type RequiredPermissions = RequiredPermission | RequiredPermission[];
 
 export type SelectItem = {
   value: string;
