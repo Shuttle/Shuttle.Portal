@@ -1,7 +1,7 @@
 <template>
   <form
     @submit.prevent="submit"
-    class="w-full mx-auto ease-in duration-300 p-2"
+    class="w-full mx-auto ease-in duration-300"
     :class="getClasses()"
   >
     <slot></slot>
@@ -15,10 +15,13 @@ const props = withDefaults(
   defineProps<{
     size?: "small" | "medium" | "large" | "full";
     submit?: () => void;
+    // without padding, to align the fields with the title and tables of the card that contains the form
+    flush?: boolean;
   }>(),
   {
     submit: () => {},
     size: "full",
+    flush: false,
   },
 );
 
@@ -32,7 +35,7 @@ const submit = () => {
 };
 
 const getClasses = () => {
-  const classes: string[] = [];
+  const classes: string[] = props.flush ? [] : ["p-2"];
 
   switch (props.size) {
     case "small": {

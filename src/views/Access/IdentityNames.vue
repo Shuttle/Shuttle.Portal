@@ -1,7 +1,7 @@
 <template>
   <v-card flat border :title="t('alternate-names')">
     <v-card-text>
-      <s-form v-if="isChangeable" :submit="add">
+      <s-form v-if="isChangeable" :submit="add" flush>
         <div class="flex flex-row items-start gap-2 mb-2">
           <s-text-field v-model="state.name" :label="t('new-alternate-name')" class="grow" density="compact"
             :loading="isChecking" :error-messages="errorMessage" />

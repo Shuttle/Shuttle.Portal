@@ -1,7 +1,7 @@
 <template>
   <v-card flat border :title="t('general')">
     <v-card-text>
-      <s-form :submit="submit">
+      <s-form :submit="submit" flush>
         <s-text-field v-model="state.name" :label="t('name')" class="mb-2"
           :error-messages="validation.message('name')" />
         <s-text-field v-model="state.description" :label="t('description')" class="mb-2" />
