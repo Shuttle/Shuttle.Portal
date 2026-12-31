@@ -643,7 +643,10 @@ const router = createRouter({
   routes,
 });
 
-router.beforeEach(async (to) => {
+// The steps of signing in, which continue to the address that was asked for.
+const signInRouteNames = ["sign-in", "signin-callback", "tenant-selection"];
+
+router.beforeEach(async (to, from) => {
   const sessionStore = useSessionStore();
 
   if (!sessionStore.isInitialized) {
@@ -692,7 +695,8 @@ router.beforeEach(async (to) => {
       type: "info",
     });
 
-    return false;
+    // staying on a step that has been completed would leave the user there
+    return signInRouteNames.includes(from.name as string) ? { name: "dashboard" } : false;
   }
 });
 

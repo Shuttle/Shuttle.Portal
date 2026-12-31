@@ -160,15 +160,16 @@ export const useSessionStore = defineStore("session", () => {
     );
   });
 
-  // Identities, tenants, sessions, permissions and schedules are not owned by any one tenant, so managing them (unlike, say,
+  // Identities, tenants, clients, sessions, permissions and schedules are not owned by any one tenant, so managing them (unlike, say,
   // managing an identity's roles) is restricted to callers currently working in the system tenant.  Viewing
   // identities/sessions/permissions remains available from any tenant (permissions in particular must stay
-  // viewable everywhere, since assigning them to a role happens from within that role's own tenant); tenants are
-  // only ever visible from the system tenant, as is the access that has been given to them.  This is checked against the permission being *asked for*, not
+  // viewable everywhere, since assigning them to a role happens from within that role's own tenant); tenants and
+  // clients are only ever visible from the system tenant, as is the access that has been given to them.  This is checked against the permission being *asked for*, not
   // against how it happens to be granted (a wildcard such as "access://*" would otherwise slip straight past a
   // check keyed on the granted permission's own name).
   const systemTenantOnlyPrefixes = [
     "access://tenants/",
+    "access://clients/",
     "access://identities/",
     "access://sessions/",
     "access://permissions/",
