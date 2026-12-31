@@ -1,7 +1,7 @@
 <template>
   <form
     @submit.prevent="submit"
-    class="w-full mx-auto ease-in duration-300"
+    class="w-full ease-in duration-300"
     :class="getClasses()"
   >
     <slot></slot>
@@ -15,13 +15,14 @@ const props = withDefaults(
   defineProps<{
     size?: "small" | "medium" | "large" | "full";
     submit?: () => void;
-    // without padding, to align the fields with the title and tables of the card that contains the form
-    flush?: boolean;
+    // in the card of a section: no padding, to align the fields with the title and tables of the card, and a limited width,
+    // since long fields are difficult to scan
+    section?: boolean;
   }>(),
   {
     submit: () => {},
     size: "full",
-    flush: false,
+    section: false,
   },
 );
 
@@ -35,7 +36,7 @@ const submit = () => {
 };
 
 const getClasses = () => {
-  const classes: string[] = props.flush ? [] : ["p-2"];
+  const classes: string[] = props.section ? ["max-w-[700px]"] : ["mx-auto p-2"];
 
   switch (props.size) {
     case "small": {

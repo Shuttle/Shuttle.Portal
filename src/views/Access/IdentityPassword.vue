@@ -4,7 +4,7 @@
       <v-alert v-if="!isAllowed" type="info" density="compact" variant="tonal">
         {{ t("_messages.password-sign-in-not-allowed") }}
       </v-alert>
-      <s-form v-else :submit="submit" flush>
+      <s-form v-else :submit="submit" section>
         <ShuttlePasswordField v-model="state.password" :label="t('new-password')" class="mb-2"
           autocomplete="new-password" :error-messages="validation.message('password')" />
         <s-strip reverse>

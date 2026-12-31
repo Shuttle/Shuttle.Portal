@@ -2,7 +2,7 @@
   <div class="flex flex-col gap-4">
     <v-card flat border :title="t('sign-in-methods')">
       <v-card-text>
-        <s-form :submit="save" flush>
+        <s-form :submit="save" section>
           <v-checkbox v-for="method in methods" :key="method.value" v-model="state.methods" :value="method.value"
             :label="method.title" :hint="method.hint" :persistent-hint="!!method.hint" density="compact"
             class="mb-2" />

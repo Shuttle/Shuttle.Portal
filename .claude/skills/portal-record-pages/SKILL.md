@@ -126,8 +126,11 @@ View and Edit both open the management view, with the section navigation on the 
 - **Header.** `s-page` with the name as the title, one identifying value as the description, and `close-path` to the list.
 - **Content.** `s-sections`, then `s-read-only` with `:view-only="isViewing"` around the `router-view`. Each section is a `v-card flat border` with a
   title. The `:key` of the section contains the id and `isViewing`. A record that is not found shows `_messages.record-not-found`.
-- **Forms in a section** use `s-form` with `flush`, so that the fields align with the title and any tables of the card. A form in a drawer
-  keeps its padding.
+- **Forms in a section** use `s-form` with `section`, so that the fields align with the title and any tables of the card, and are at most 700
+  pixels wide. Tables stay outside the form and use the full width. A form in a drawer does not use `section`.
+- **Fields** are in a single column. Only short fields that belong together (e.g. first and last name, or a from and to date) are next to each
+  other, in a `<div class="grid gap-x-4 @md:grid-cols-2">` within a `<div class="@container">`. The width of the form then decides
+  whether there is room for both, also in a narrow drawer.
 - **State.** The management view calls `provideRecord` with the `api`, the `path` of the endpoints and the id, and the sections call `useRecord`. This needs an
   endpoint that returns a single record; where there is none, say so rather than searching for the record without mentioning it. Copy nested
   lists into the state of a form, since the loaded record is otherwise changed while editing.
