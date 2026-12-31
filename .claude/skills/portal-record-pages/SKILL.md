@@ -151,7 +151,8 @@ the section.
 - The interceptor of the APIs *returns* the error when a session has expired, rather than throwing it. `change` handles this; a request that
   is sent in another way has to check `isAxiosError(response)`.
 - Assign and unassign related records with `useAssignments` and `AssignmentTable`, which change one item at a time and show which are still being
-  processed. It needs the `/{id}/status` and `/availability` endpoints.
+  processed. It needs the `/{id}/status` and `/availability` endpoints. When these are the endpoints of the item rather than of the record, `path` is a
+  function, as in `RoleIdentities.vue`. A value is shown in another way with an `#item.{key}` slot, as in `RolePermissions.vue`.
 
 ### Adding
 
@@ -185,7 +186,7 @@ children: [
     permissions: { View: Permissions.Roles.View, Manage: Permissions.Roles.Manage },
     sections: [
       { path: "general", component: () => import("../views/Access/RoleGeneral.vue") },
-      { path: "permissions", component: () => import("../views/Access/RolePermissions.vue"), permissions: { View: Permissions.Permissions.View } },
+      { path: "permissions", component: () => import("../views/Access/RolePermissions.vue"), permissions: { Manage: Permissions.Permissions.View } },
     ],
   }),
 ]

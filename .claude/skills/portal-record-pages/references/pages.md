@@ -12,7 +12,7 @@ decide with the user how the record is loaded.
 | List | By id | Combined columns | Sections | Notes |
 | --- | --- | --- | --- | --- |
 | Access/Identities | yes | done | done (General, Alternate names, Tenants, Roles, Sign in, Password) | The reference. |
-| Access/Roles | yes | none | General (rename), Permissions, Identities | The expanded tabs show the same as the sections. Upload, download and the selection of rows stay on the list. |
+| Access/Roles | yes | none | done (General, Permissions, Identities) | The first page with a selection of rows. Upload and download are in the `#actions` slot. Assigning an identity uses the endpoints of the identity, so `path` of `useAssignments` is a function. |
 | Access/Permissions | yes | name + description | General (rename, description) | Status with the active switch. Upload, download and the selection of rows stay on the list. The description route requires `Identities.Manage`, which looks like a mistake. |
 | Access/Clients | yes | name + client id | General, Configuration (`PUT`), Redirect URIs, Post-logout redirect URIs, Secret | Status with the active switch (`1` active, `2` inactive). The expanded tabs become sections. Clicking the client id filters by it. The secret is an action, so `isManageOnly`. |
 | Access/Tenants | yes | name + id | General | Status with the active switch (`1` active, `0` inactive). No endpoint was found that changes the name, so General may only be able to show the details, and Edit may then have nothing to change. |
@@ -26,11 +26,12 @@ decide with the user how the record is loaded.
 
 ### Permissions to correct along the way
 
-`Register` is only for registering with `POST`. These routes, and the add buttons that lead to them, required `Manage` to add a record: Roles, Permissions
-and Tenants. They change to `Register` when the page is converted. The scheduling, workflow and Abacus permissions have no `Register`, so adding
+`Register` is only for registering with `POST`. These routes, and the add buttons that lead to them, required `Manage` to add a record: Permissions
+and Tenants (Roles has been corrected). They change to `Register` when the page is converted. The scheduling, workflow and Abacus permissions have no `Register`, so adding
 keeps using `Manage` there; do not invent a permission that the API does not have.
 
-`POST /v1/roles` does not require `Roles.Register`, but `Tenants.Manage`. Decide with the user which of the two it should be before converting Roles.
+`POST /v1/roles` does not require `Roles.Register`, but `Tenants.Manage`. The Portal follows the rule and shows the button with `Roles.Register`, so
+adding a role fails without `Tenants.Manage` until the API has been changed.
 
 ### Abacus
 

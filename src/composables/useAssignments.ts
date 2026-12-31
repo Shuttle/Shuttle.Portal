@@ -20,8 +20,11 @@ export type Assignment = AssignmentOption & {
 
 type Options = {
   api: AxiosInstance;
-  // The path of the endpoints, e.g. `v1/identities/{id}/roles`, which has `/{id}/status` and `/availability`.
-  path: string;
+  // The path of the endpoints, e.g. `v1/identities/{id}/roles`, which has `/{id}/status` and `/availability`.  It depends on
+  // the item when the endpoints are those of the item, rather than of the record.
+  path: string | ((item: Assignment) => string);
+  // The id that is sent to the endpoints, when it is not that of the item.
+  getId?: (item: Assignment) => string;
   // Called once the changes have been processed.
   changed: () => Promise<void>;
 };
@@ -36,12 +39,20 @@ const compare = (a: Assignment, b: Assignment) =>
 
 // Assigns items to a record, one at a time.  The items are only sorted when they are loaded, so that an item does not move
 // when it is changed.
-export function useAssignments({ api, path, changed }: Options) {
+export function useAssignments({
+  api,
+  path,
+  getId = (item) => item.id,
+  changed,
+}: Options) {
   const snackbarStore = useSnackbarStore();
 
   const assignments: Ref<Assignment[]> = ref([]);
 
   let isDisposed = false;
+
+  const getPath = (item: Assignment) =>
+    typeof path === "string" ? path : path(item);
 
   const setAssignments = (
     assigned: AssignmentOption[],
@@ -59,13 +70,13 @@ export function useAssignments({ api, path, changed }: Options) {
 
   const isProcessed = async (item: Assignment) => {
     const { data } = await api.post<IdentifierAvailability[]>(
-      `${path}/availability`,
-      { values: [item.id] },
+      `${getPath(item)}/availability`,
+      { values: [getId(item)] },
     );
 
     return data.some(
       (availability) =>
-        availability.id === item.id && availability.active === item.active,
+        availability.id === getId(item) && availability.active === item.active,
     );
   };
 
@@ -79,7 +90,7 @@ export function useAssignments({ api, path, changed }: Options) {
     item.working = true;
 
     try {
-      await api.patch(`${path}/${item.id}/status`, { active });
+      await api.patch(`${getPath(item)}/${getId(item)}/status`, { active });
     } catch {
       // the failure has already been reported by the api interceptor
       item.active = !active;

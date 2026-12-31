@@ -149,34 +149,7 @@ const routes: Array<RouteRecordRaw> = [
         name: "role",
         component: () => import("../views/Access/Role.vue"),
         meta: {
-          permission: Permissions.Roles.Manage,
-        },
-      },
-      {
-        path: "role/:id/rename",
-        name: "role-rename",
-        component: () => import("../views/Access/RoleRename.vue"),
-        props: true,
-        meta: {
-          permission: Permissions.Roles.Manage,
-        },
-      },
-      {
-        path: "roles/:id/identities",
-        name: "role-identities",
-        props: true,
-        component: () => import("../views/Access/RoleIdentities.vue"),
-        meta: {
-          permission: Permissions.Roles.Manage,
-        },
-      },
-      {
-        path: "roles/:id/permissions",
-        name: "role-permissions",
-        props: true,
-        component: () => import("../views/Access/RolePermissions.vue"),
-        meta: {
-          permission: Permissions.Roles.View,
+          permission: Permissions.Roles.Register,
         },
       },
       {
@@ -184,9 +157,40 @@ const routes: Array<RouteRecordRaw> = [
         name: "role-upload",
         component: () => import("../views/Access/RoleUpload.vue"),
         meta: {
-          permission: Permissions.Roles.Manage,
+          permission: Permissions.Roles.Register,
         },
       },
+      ...getRecordRoutes({
+        name: "role",
+        component: () => import("../views/Access/RoleManagement.vue"),
+        permissions: {
+          View: Permissions.Roles.View,
+          Manage: Permissions.Roles.Manage,
+        },
+        // the role that is loaded has its permissions and identities, so viewing these requires nothing else
+        sections: [
+          {
+            path: "general",
+            component: () => import("../views/Access/RoleGeneral.vue"),
+          },
+          {
+            path: "permissions",
+            component: () => import("../views/Access/RolePermissions.vue"),
+            permissions: { Manage: Permissions.Permissions.View },
+          },
+          {
+            path: "identities",
+            component: () => import("../views/Access/RoleIdentities.vue"),
+            permissions: {
+              Manage: [
+                Permissions.Identities.View,
+                // roles can be assigned from within any tenant
+                { tenantPermission: Permissions.Identities.Manage },
+              ],
+            },
+          },
+        ],
+      }),
     ],
   },
   {

@@ -289,9 +289,10 @@ export type Status = {
 };
 
 export type Role = {
-  tab?: string;
   id: string;
   name: string;
+  tenantId?: string;
+  tenantName?: string;
   permissions?: Permission[];
   identities?: RoleIdentity[];
 };
@@ -300,12 +301,6 @@ export type RoleIdentity = {
   id: string;
   name: string;
   description?: string;
-};
-
-export type RoleSpecification = {
-  nameMatch?: string;
-  shouldIncludePermissions?: boolean;
-  tenantIds?: string[];
 };
 
 export type RegisterIdentity = {

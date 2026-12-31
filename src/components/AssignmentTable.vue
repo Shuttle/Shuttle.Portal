@@ -15,12 +15,15 @@
         <v-checkbox-btn v-else :model-value="item.active" :aria-label="item.name"
           @update:model-value="emit('assign', item, !!$event)" />
       </template>
+      <template v-for="name in getFieldSlotNames()" :key="name" v-slot:[name]="{ item, value }">
+        <slot :name="name" :item="item" :value="value"></slot>
+      </template>
     </s-data-table>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, ref, useSlots } from "vue";
 import { useI18n } from "vue-i18n";
 import { mdiTextSearch } from "@mdi/js";
 import type { Assignment } from "@/composables/useAssignments";
@@ -37,10 +40,16 @@ const emit = defineEmits<{
   assign: [item: Assignment, active: boolean];
 }>();
 
+defineSlots<Record<string, (props: any) => any>>();
+
+const slots = useSlots();
 const { t } = useI18n({ useScope: "global" });
 const isReadOnly = useReadOnly();
 
 const search = ref<string | null>("");
+
+// the values of the items may be shown by a slot, e.g. `item.status`
+const getFieldSlotNames = () => Object.keys(slots).filter((name) => name.startsWith("item."));
 
 const tableHeaders = computed(() => [
   ...(isReadOnly.value

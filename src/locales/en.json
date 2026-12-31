@@ -120,6 +120,7 @@
   "deactivated": "Deactivated",
   "description": "Description",
   "domain-event": "Domain event",
+  "download": "Download",
   "drag-and-drop-file": "Drag and drop file here or click to upload",
   "edit": "Edit",
   "enums": {
@@ -214,6 +215,7 @@
   "identity-required": "No identities have been registered.  You will be registered as an administrator.",
   "new-alternate-name": "New alternate name",
   "new-identity": "New identity",
+  "new-role": "New role",
   "ids": "Ids",
   "included-statuses": "Included statuses",
   "items": "Items",
@@ -276,7 +278,6 @@
   "role": "Role",
   "role-json": "JSON roles",
   "role-name": "Role Name",
-  "role-permissions": "Permissions",
   "role-upload": "Upload roles",
   "roles": "Roles",
   "save": "Save",
