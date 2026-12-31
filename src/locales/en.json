@@ -403,7 +403,7 @@
   "notification-withheld": "The tenant may not be told about this access.",
   "outcome": "Outcome",
   "reason": "Reason",
-  "record-ids": "Records",
+  "record-ids": "Record ids",
   "records": "Records",
   "requested": "Requested",
   "review-due-at": "Review due at",
