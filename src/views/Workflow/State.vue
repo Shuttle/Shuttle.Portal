@@ -23,10 +23,8 @@ import { workflowApi } from "@/api";
 import type { WorkflowState } from "@/portal";
 import { useSnackbarStore } from "@/stores/snackbar";
 import { useDrawerStore } from "@/stores/drawer";
-import { useI18n } from "vue-i18n";
 import { useConfirmationStore } from "@/stores/confirmation";
 
-const { t } = useI18n({ useScope: "global" });
 const drawerStore = useDrawerStore();
 const confirmationStore = useConfirmationStore();
 

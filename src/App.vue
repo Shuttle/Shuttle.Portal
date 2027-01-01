@@ -102,7 +102,6 @@ onUnmounted(() => {
 });
 
 if (!configuration.isOk()) {
-  t("configuration-error");
   snackbarStore.add({
     message: t("exceptions.configuration-error", {
       error: configuration.getErrorMessage(),
