@@ -124,14 +124,20 @@ const submit = async () => {
     useSnackbarStore().requestSent();
 
     drawerStore.close();
+  } catch {
+    // the failure has already been reported by the api interceptor
   } finally {
     busy.value = false;
   }
 };
 
 onMounted(async () => {
-  const { data } = await abacusApi.post<Algorithm[]>("v1/algorithms/search", {});
+  try {
+    const { data } = await abacusApi.post<Algorithm[]>("v1/algorithms/search", {});
 
-  algorithms.value = data;
+    algorithms.value = data;
+  } catch {
+    // the failure has already been reported by the api interceptor
+  }
 });
 </script>

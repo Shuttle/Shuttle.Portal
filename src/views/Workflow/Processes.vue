@@ -675,7 +675,9 @@ const abandonProcess = async (item: WorkflowProcess) => {
 };
 
 const continueProcess = async (item: WorkflowProcess) => {
-  if ((item.status ?? "") === "Deferred") {
+  const isDeferred = (item.status ?? "") === "Deferred";
+
+  if (isDeferred) {
     if (
       !(
         await confirmationStore.show({
@@ -685,14 +687,16 @@ const continueProcess = async (item: WorkflowProcess) => {
     ) {
       return;
     }
-
-    await workflowApi.patch(`v1/processes/${item.id}/continue-deferred`);
-    await refresh();
-    return;
   }
 
-  await workflowApi.patch(`v1/processes/${item.id}/continue`);
-  await refresh();
+  const action = isDeferred ? "continue-deferred" : "continue";
+
+  try {
+    await workflowApi.patch(`v1/processes/${item.id}/${action}`);
+    await refresh();
+  } catch {
+    // the failure has already been reported by the api interceptor
+  }
 };
 
 const showMessage = (process: WorkflowProcess) => {
@@ -716,10 +720,14 @@ const completeMessage = async (
     return;
   }
 
-  await workflowApi.patch(
-    `v1/processes/${process.id}/message-completed/${message.id}`,
-  );
-  await refresh();
+  try {
+    await workflowApi.patch(
+      `v1/processes/${process.id}/message-completed/${message.id}`,
+    );
+    await refresh();
+  } catch {
+    // the failure has already been reported by the api interceptor
+  }
 };
 
 const showItems = (item: WorkflowState | undefined) => {
@@ -760,6 +768,8 @@ const refresh = async () => {
     });
 
     items.value = response.data;
+  } catch {
+    // the failure has already been reported by the api interceptor
   } finally {
     if (request === latestRequest) {
       busy.value = false;

@@ -73,6 +73,8 @@ const refresh = async () => {
     const valuesResponse = await abacusApi.get<string[]>(`v1/arguments/${id}/values`);
 
     items.value = valuesResponse.data.map((value) => ({ value }));
+  } catch {
+    // the failure has already been reported by the api interceptor
   } finally {
     busy.value = false;
   }
@@ -95,6 +97,8 @@ const add = async () => {
     useSnackbarStore().requestSent();
 
     await refresh();
+  } catch {
+    // the failure has already been reported by the api interceptor
   } finally {
     busy.value = false;
   }
@@ -111,6 +115,8 @@ const remove = async (item: ArgumentValue) => {
     useSnackbarStore().requestSent();
 
     await refresh();
+  } catch {
+    // the failure has already been reported by the api interceptor
   } finally {
     busy.value = false;
   }

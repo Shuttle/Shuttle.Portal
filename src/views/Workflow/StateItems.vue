@@ -37,6 +37,8 @@ const submit = async () => {
     drawerStore.close();
 
     useSnackbarStore().requestSent();
+  } catch {
+    // the failure has already been reported by the api interceptor
   } finally {
     busy.value = false;
   }
@@ -60,6 +62,8 @@ onMounted(async () => {
     state.value = response.data;
 
     confirmationStore.addConfirmationState("state", state);
+  } catch {
+    // the failure has already been reported by the api interceptor
   } finally {
     busy.value = false;
   }

@@ -143,6 +143,8 @@ const submit = async () => {
     confirmationStore.addConfirmationState("process", state);
     useSnackbarStore().requestSent();
     drawerStore.close();
+  } catch {
+    // the failure has already been reported by the api interceptor
   } finally {
     busy.value = false;
   }
@@ -174,6 +176,8 @@ onMounted(async () => {
       });
     }
     confirmationStore.addConfirmationState("process", state);
+  } catch {
+    // the failure has already been reported by the api interceptor
   } finally {
     busy.value = false;
   }

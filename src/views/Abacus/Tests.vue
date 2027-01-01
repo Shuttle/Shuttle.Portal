@@ -118,6 +118,8 @@ const refresh = async () => {
   try {
     const { data } = await abacusApi.post<AbacusTest[]>("v1/tests/search", {});
     items.value = data;
+  } catch {
+    // the failure has already been reported by the api interceptor
   } finally {
     busy.value = false;
   }
@@ -138,6 +140,8 @@ const remove = async (item: AbacusTest) => {
     useSnackbarStore().requestSent();
 
     refresh();
+  } catch {
+    // the failure has already been reported by the api interceptor
   } finally {
     busy.value = false;
   }
@@ -159,6 +163,8 @@ const run = async (item: AbacusTest) => {
 
     result.value = data;
     resultDialog.value = true;
+  } catch {
+    // the failure has already been reported by the api interceptor
   } finally {
     busy.value = false;
   }

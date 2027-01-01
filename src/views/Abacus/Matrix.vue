@@ -115,23 +115,29 @@ const submit = async () => {
     useSnackbarStore().requestSent();
 
     drawerStore.close();
+  } catch {
+    // the failure has already been reported by the api interceptor
   } finally {
     busy.value = false;
   }
 };
 
 onMounted(async () => {
-  const { data } = await abacusApi.post<Argument[]>("v1/arguments/search", {});
+  try {
+    const { data } = await abacusApi.post<Argument[]>("v1/arguments/search", {});
 
-  arguments_.value = data;
+    arguments_.value = data;
 
-  if (id) {
-    const response = await abacusApi.get<Matrix>(`v1/matrices/${id}`);
+    if (id) {
+      const response = await abacusApi.get<Matrix>(`v1/matrices/${id}`);
 
-    state.name = response.data.name;
-    state.dataTypeName = response.data.dataTypeName;
-    state.rowArgumentId = response.data.rowArgumentId;
-    state.columnArgumentId = response.data.columnArgumentId ?? null;
+      state.name = response.data.name;
+      state.dataTypeName = response.data.dataTypeName;
+      state.rowArgumentId = response.data.rowArgumentId;
+      state.columnArgumentId = response.data.columnArgumentId ?? null;
+    }
+  } catch {
+    // the failure has already been reported by the api interceptor
   }
 });
 </script>

@@ -280,6 +280,8 @@ const save = async () => {
     useSnackbarStore().requestSent();
 
     editor.value = null;
+  } catch {
+    // the failure has already been reported by the api interceptor
   } finally {
     busy.value = false;
   }
@@ -337,6 +339,10 @@ const saveEdit = async () => {
       ];
 
       useSnackbarStore().requestSent();
+    } catch {
+      // the failure has already been reported by the api interceptor
+
+      return;
     } finally {
       busy.value = false;
     }
@@ -373,6 +379,8 @@ const refresh = async () => {
     arguments_.value = argumentsResponse.data;
     constraints.value = constraintsResponse.data;
     elements.value = elementsResponse.data;
+  } catch {
+    // the failure has already been reported by the api interceptor
   } finally {
     busy.value = false;
   }

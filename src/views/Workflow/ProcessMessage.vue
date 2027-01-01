@@ -62,6 +62,8 @@ const submit = async () => {
     Object.assign(state, initialState);
     confirmationStore.addConfirmationState("state", state);
     useSnackbarStore().requestSent();
+  } catch {
+    // the failure has already been reported by the api interceptor
   } finally {
     busy.value = false;
   }

@@ -63,6 +63,8 @@ const submit = async () => {
     useSnackbarStore().requestSent();
 
     drawerStore.close();
+  } catch {
+    // the failure has already been reported by the api interceptor
   } finally {
     busy.value = false;
   }

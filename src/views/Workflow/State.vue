@@ -72,6 +72,8 @@ const submit = async () => {
     }
 
     useSnackbarStore().requestSent();
+  } catch {
+    // the failure has already been reported by the api interceptor
   } finally {
     busy.value = false;
   }
@@ -94,6 +96,8 @@ onMounted(async () => {
 
     Object.assign(state, response.data);
     confirmationStore.addConfirmationState("state", state);
+  } catch {
+    // the failure has already been reported by the api interceptor
   } finally {
     busy.value = false;
   }

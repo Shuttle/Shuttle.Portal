@@ -104,6 +104,8 @@ const refresh = async () => {
 
     items.value = testArgumentsResponse.data;
     arguments_.value = argumentsResponse.data;
+  } catch {
+    // the failure has already been reported by the api interceptor
   } finally {
     busy.value = false;
   }
@@ -127,6 +129,8 @@ const add = async () => {
     useSnackbarStore().requestSent();
 
     await refresh();
+  } catch {
+    // the failure has already been reported by the api interceptor
   } finally {
     busy.value = false;
   }
@@ -141,6 +145,8 @@ const remove = async (item: TestArgument) => {
     useSnackbarStore().requestSent();
 
     await refresh();
+  } catch {
+    // the failure has already been reported by the api interceptor
   } finally {
     busy.value = false;
   }

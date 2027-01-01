@@ -135,9 +135,13 @@ const onProviderChanged = async () => {
     return;
   }
 
-  const { data } = await abacusApi.post(path, {});
+  try {
+    const { data } = await abacusApi.post(path, {});
 
-  referenceItems.value = data;
+    referenceItems.value = data;
+  } catch {
+    // the failure has already been reported by the api interceptor
+  }
 };
 
 const refresh = async () => {
@@ -151,6 +155,8 @@ const refresh = async () => {
     const operationsResponse = await abacusApi.get<AlgorithmOperation[]>(`v1/algorithms/${id}/operations`);
 
     items.value = operationsResponse.data;
+  } catch {
+    // the failure has already been reported by the api interceptor
   } finally {
     busy.value = false;
   }
@@ -175,6 +181,8 @@ const add = async () => {
     useSnackbarStore().requestSent();
 
     await refresh();
+  } catch {
+    // the failure has already been reported by the api interceptor
   } finally {
     busy.value = false;
   }
@@ -189,6 +197,8 @@ const remove = async (item: AlgorithmOperation) => {
     useSnackbarStore().requestSent();
 
     await refresh();
+  } catch {
+    // the failure has already been reported by the api interceptor
   } finally {
     busy.value = false;
   }

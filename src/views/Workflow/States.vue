@@ -276,6 +276,8 @@ const refresh = async () => {
     });
 
     items.value = response.data;
+  } catch {
+    // the failure has already been reported by the api interceptor
   } finally {
     if (request === latestRequest) {
       busy.value = false;
@@ -308,8 +310,12 @@ const expireItem = async (state: WorkflowState, item: WorkflowStateItem) => {
 
   const expiries: WorkflowStateExpiry[] = [{ name: item.name }];
 
-  await workflowApi.patch(`v1/states/${state.id}/expire`, expiries);
-  await refresh();
+  try {
+    await workflowApi.patch(`v1/states/${state.id}/expire`, expiries);
+    await refresh();
+  } catch {
+    // the failure has already been reported by the api interceptor
+  }
 };
 
 onMounted(async () => {

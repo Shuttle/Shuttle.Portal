@@ -52,6 +52,8 @@ onMounted(async () => {
     }
 
     processDefinitions.value = response.data;
+  } catch {
+    // the failure has already been reported by the api interceptor
   } finally {
     loading.value = false;
   }

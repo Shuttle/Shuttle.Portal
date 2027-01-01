@@ -55,6 +55,8 @@ const submit = async () => {
     drawerStore.close();
 
     useSnackbarStore().open(t("process-abandoned"));
+  } catch {
+    // the failure has already been reported by the api interceptor
   } finally {
     busy.value = false;
   }
@@ -70,6 +72,8 @@ onMounted(async () => {
 
     state.name = response.data.name ?? "";
     state.key = response.data.key;
+  } catch {
+    // the failure has already been reported by the api interceptor
   } finally {
     busy.value = false;
   }

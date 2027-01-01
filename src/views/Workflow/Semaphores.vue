@@ -166,6 +166,8 @@ const refresh = async () => {
     }
 
     items.value = response.data;
+  } catch {
+    // the failure has already been reported by the api interceptor
   } finally {
     if (request === latestRequest) {
       busy.value = false;
@@ -189,6 +191,8 @@ const remove = async (item: WorkflowSemaphore) => {
 
   try {
     await workflowApi.delete<WorkflowSemaphore[]>("/v1/semaphores/" + item.id);
+  } catch {
+    // the failure has already been reported by the api interceptor
   } finally {
     busy.value = false;
   }

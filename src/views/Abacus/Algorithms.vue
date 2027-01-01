@@ -86,6 +86,8 @@ const refresh = async () => {
   try {
     const { data } = await abacusApi.post<Algorithm[]>("v1/algorithms/search", {});
     items.value = data;
+  } catch {
+    // the failure has already been reported by the api interceptor
   } finally {
     busy.value = false;
   }
@@ -106,6 +108,8 @@ const remove = async (item: Algorithm) => {
     useSnackbarStore().requestSent();
 
     refresh();
+  } catch {
+    // the failure has already been reported by the api interceptor
   } finally {
     busy.value = false;
   }

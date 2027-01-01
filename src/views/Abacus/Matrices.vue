@@ -85,6 +85,8 @@ const refresh = async () => {
   try {
     const { data } = await abacusApi.post<Matrix[]>("v1/matrices/search", {});
     items.value = data;
+  } catch {
+    // the failure has already been reported by the api interceptor
   } finally {
     busy.value = false;
   }
