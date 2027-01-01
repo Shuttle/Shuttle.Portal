@@ -133,12 +133,14 @@ const change = async () => {
     });
 
     router.push(props.id === "token" ? "/dashboard" : "/identities");
+  } catch {
+    // the failure has already been reported by the api interceptor
   } finally {
     busy.value = false;
   }
 };
 
-onMounted(() => {
+onMounted(async () => {
   if (props.id === "token") {
     const sessionStore = useSessionStore();
 
@@ -147,8 +149,12 @@ onMounted(() => {
     return;
   }
 
-  accessApi.get(`v1/identities/${props.id}`).then((response) => {
+  try {
+    const response = await accessApi.get(`v1/identities/${props.id}`);
+
     state.identityName = response.data.name;
-  });
+  } catch {
+    // the failure has already been reported by the api interceptor
+  }
 });
 </script>

@@ -203,6 +203,8 @@ const changePassword = async () => {
       message: t("_messages.password-changed"),
       type: "success",
     });
+  } catch {
+    // the failure has already been reported by the api interceptor
   } finally {
     passwordBusy.value = false;
   }

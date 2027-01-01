@@ -192,6 +192,8 @@ const refresh = async () => {
     }
 
     items.value = response.data;
+  } catch {
+    // the failure has already been reported by the api interceptor
   } finally {
     if (request === latestRequest) {
       busy.value = false;
@@ -217,6 +219,8 @@ const remove = async (item: Schedule) => {
   try {
     await schedulingApi.delete(`v1/schedules/${item.id}`);
     await refresh();
+  } catch {
+    // the failure has already been reported by the api interceptor
   } finally {
     busy.value = false;
   }

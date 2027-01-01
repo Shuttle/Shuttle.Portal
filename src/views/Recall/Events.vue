@@ -489,6 +489,8 @@ const refreshEvents = async () => {
         events.value[events.value.length - 1].primitiveEvent.sequenceNumber;
       sequenceNumberStart.value = sequenceNumberEndDisplay.value + 1;
     }
+  } catch {
+    // the failure has already been reported by the api interceptor
   } finally {
     if (request === latestRequest) {
       busy.value = false;
@@ -512,6 +514,8 @@ const refreshEventTypes = async () => {
     );
 
     eventTypes.value = data.items;
+  } catch {
+    // the failure has already been reported by the api interceptor
   } finally {
     busy.value = false;
   }
@@ -537,6 +541,10 @@ const remove = async () => {
     });
 
     selected.value = [];
+  } catch {
+    // the failure has already been reported by the api interceptor
+
+    return;
   } finally {
     busy.value = false;
   }
@@ -575,6 +583,10 @@ const openRebuild = async (sequenceNumber?: number) => {
     );
 
     projectionNames.value = data.items.map((item) => item.name);
+  } catch {
+    // the failure has already been reported by the api interceptor
+
+    return;
   } finally {
     busy.value = false;
   }
@@ -631,6 +643,10 @@ const rebuild = async () => {
 
     rebuildVisible.value = false;
     selected.value = [];
+  } catch {
+    // the failure has already been reported by the api interceptor
+
+    return;
   } finally {
     busy.value = false;
   }

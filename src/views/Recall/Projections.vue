@@ -329,6 +329,8 @@ const refreshProjections = async () => {
     }
 
     projections.value = data.items;
+  } catch {
+    // the failure has already been reported by the api interceptor
   } finally {
     if (request === latestRequest) {
       busy.value = false;
@@ -435,6 +437,8 @@ const save = async () => {
     editVisible.value = false;
 
     await refreshProjections();
+  } catch {
+    // the failure has already been reported by the api interceptor
   } finally {
     busy.value = false;
   }
@@ -472,6 +476,10 @@ const clearDeferred = async (name?: string) => {
     useSnackbarStore().open(
       t("_messages.deferred-cleared", { count: data.items[0] ?? 0 }),
     );
+  } catch {
+    // the failure has already been reported by the api interceptor
+
+    return;
   } finally {
     busy.value = false;
   }

@@ -179,6 +179,8 @@ onMounted(async () => {
       cronExpression: response.data.cronExpression,
       inboxWorkQueueUri: response.data.inboxWorkQueueUri ?? "",
     });
+  } catch {
+    // the failure has already been reported by the api interceptor
   } finally {
     busy.value = false;
   }

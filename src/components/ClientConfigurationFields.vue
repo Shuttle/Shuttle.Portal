@@ -91,6 +91,8 @@ const searchIdentities = useDebounceFn(async () => {
     }
 
     identities.value = items;
+  } catch {
+    // the failure has already been reported by the api interceptor
   } finally {
     identitiesBusy.value = false;
   }

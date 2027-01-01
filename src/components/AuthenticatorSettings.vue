@@ -81,9 +81,13 @@ const code = ref("");
 const busy = ref(false);
 
 const refresh = async () => {
-  const response = await accessApi.get<Authenticator>("v1/identities/self/authenticator");
+  try {
+    const response = await accessApi.get<Authenticator>("v1/identities/self/authenticator");
 
-  authenticator.value = response.data;
+    authenticator.value = response.data;
+  } catch {
+    // the failure has already been reported by the api interceptor
+  }
 };
 
 const run = async (action: () => Promise<void>) => {
@@ -92,6 +96,7 @@ const run = async (action: () => Promise<void>) => {
   try {
     await action();
   } catch (error: any) {
+    // any other failure has already been reported by the api interceptor
     if (error.response?.status === 400) {
       code.value = "";
 
@@ -99,11 +104,7 @@ const run = async (action: () => Promise<void>) => {
         message: t("exceptions.invalid-authenticator-code"),
         type: "error",
       });
-
-      return;
     }
-
-    throw error;
   } finally {
     busy.value = false;
   }
