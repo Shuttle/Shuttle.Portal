@@ -1,4 +1,4 @@
-import axios, { type AxiosInstance, type AxiosRequestConfig } from "axios";
+import type { AxiosInstance, AxiosRequestConfig } from "axios";
 import {
   computed,
   inject,
@@ -83,21 +83,10 @@ export function provideRecord<T>({
   // another record may be selected while a request is busy
   const isCurrent = (recordId: string) => !isDisposed && recordId === id();
 
-  // the api interceptor returns, rather than throws, the error of a session that has expired
-  const send = async (request: AxiosRequestConfig) => {
-    const response = await api.request(request);
-
-    if (axios.isAxiosError(response)) {
-      throw response;
-    }
-
-    return response;
-  };
-
   const fetch = async (recordId: string) =>
     (find
       ? await find(recordId)
-      : (await send({ method: "get", url: `${path}/${recordId}` })).data) as T;
+      : (await api.get(`${path}/${recordId}`)).data) as T;
 
   const load = async () => {
     const recordId = id();
@@ -153,7 +142,7 @@ export function provideRecord<T>({
 
     try {
       for (const request of requests) {
-        await send({
+        await api.request({
           method: request.method,
           url: `${path}/${recordId}${request.path}`,
           data: request.data,

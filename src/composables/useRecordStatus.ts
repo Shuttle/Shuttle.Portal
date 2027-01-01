@@ -1,4 +1,4 @@
-import axios, { type AxiosInstance } from "axios";
+import type { AxiosInstance } from "axios";
 import { waitUntil } from "@/composables/waitUntil";
 import { useSnackbarStore } from "@/stores/snackbar";
 
@@ -14,12 +14,7 @@ export function useRecordStatus({ api, path }: Options) {
   const snackbarStore = useSnackbarStore();
 
   const setStatus = async (item: { id: string; status?: number }, status: number) => {
-    const response = await api.patch(`${path}/${item.id}/status`, { status });
-
-    // the api interceptor returns, rather than throws, the error of a session that has expired
-    if (axios.isAxiosError(response)) {
-      return;
-    }
+    await api.patch(`${path}/${item.id}/status`, { status });
 
     const isProcessed = async () => (await api.get(`${path}/${item.id}`)).data?.status === status;
 

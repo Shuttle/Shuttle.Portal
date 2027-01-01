@@ -40,7 +40,7 @@ const configure = (
           });
         }
 
-        return error;
+        return Promise.reject(error);
       }
 
       const snackbarStore = useSnackbarStore();

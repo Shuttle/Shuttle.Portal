@@ -27,7 +27,6 @@
 </template>
 
 <script setup lang="ts">
-import { isAxiosError } from "axios";
 import { ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { mdiContentCopy } from "@mdi/js";
@@ -62,11 +61,6 @@ const submit = async () => {
     const response = await accessApi.post(`v1/clients/${client.value.id}/secret`, {
       expiresAt: expiresAt.value ? expiresAt.value.toISOString() : null,
     });
-
-    // the api interceptor returns, rather than throws, the error of a session that has expired
-    if (isAxiosError(response)) {
-      return;
-    }
 
     secret.value = response.data.secret;
     expiresAt.value = null;

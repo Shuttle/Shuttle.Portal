@@ -74,7 +74,11 @@ const addItem = (
 };
 
 const refresh = async () => {
-  if (configuration.isAccessAvailable()) {
+  if (!configuration.isAccessAvailable()) {
+    return;
+  }
+
+  try {
     const response = await accessApi.get("v1/statistics/dashboard");
 
     addItem(
@@ -112,6 +116,8 @@ const refresh = async () => {
       mdiDomain,
       Permissions.Tenants.View,
     );
+  } catch {
+    // the failure has already been reported by the api interceptor
   }
 };
 

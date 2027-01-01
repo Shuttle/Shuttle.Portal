@@ -1,4 +1,4 @@
-import { isAxiosError, type AxiosInstance } from "axios";
+import type { AxiosInstance } from "axios";
 
 type Options = {
   api: AxiosInstance;
@@ -12,11 +12,6 @@ export function useJsonDownload({ api, path, fileName }: Options) {
   return async (ids: string[]) => {
     try {
       const response = await api.post(path, ids, { responseType: "blob" });
-
-      // the api interceptor returns, rather than throws, the error of a session that has expired
-      if (isAxiosError(response)) {
-        return;
-      }
 
       const url = URL.createObjectURL(new Blob([response.data], { type: "application/json" }));
       const link = document.createElement("a");

@@ -19,7 +19,6 @@
 import { computed, reactive, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { required } from "@vuelidate/validators";
-import { isAxiosError } from "axios";
 import { accessApi } from "@/api";
 import ShuttlePasswordField from "@/components/ShuttlePasswordField.vue";
 import { useRecord } from "@/composables/useRecordManagement";
@@ -53,15 +52,10 @@ const submit = async () => {
   busy.value = true;
 
   try {
-    const response = await accessApi.patch("v1/identities/password", {
+    await accessApi.patch("v1/identities/password", {
       id: identity.value.id,
       newPassword: state.password,
     });
-
-    // the api interceptor returns the error of a session that has expired
-    if (isAxiosError(response)) {
-      return;
-    }
 
     state.password = "";
     validation.v$.value.$reset();
