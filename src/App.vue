@@ -23,7 +23,9 @@
       </v-main>
       <v-dialog
         v-model="confirmationStore.isOpen"
-        class="flex flex-row items-start mt-16 lg:w-2/4 md:w-3/4lg:w-1/4 md:w-2/4"
+        class="items-start"
+        content-class="mt-22"
+        max-width="480"
       >
         <v-card
           :title="
