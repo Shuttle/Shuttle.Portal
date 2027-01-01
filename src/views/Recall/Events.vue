@@ -81,11 +81,13 @@
       </template>
       <template v-slot:item.action="{ item }">
         <v-btn
+          v-if="item.primitiveEvent.sequenceNumber"
           :icon="mdiDeleteSweepOutline"
           size="x-small"
           variant="text"
-          v-tooltip="t('rebuild-from-event')"
-          @click.stop="openRebuild(item.primitiveEvent.sequenceNumber)"
+          :disabled="busy"
+          v-tooltip="t('remove-from-event')"
+          @click.stop="removeFrom(item.primitiveEvent.sequenceNumber)"
         ></v-btn>
       </template>
       <template v-slot:item.eventType="{ item }">
@@ -143,11 +145,13 @@
           ></v-btn>
           <div class="grow"></div>
           <v-btn
+            v-if="active.primitiveEvent.sequenceNumber"
             :icon="mdiDeleteSweepOutline"
             size="x-small"
             variant="text"
-            v-tooltip="t('rebuild-from-event')"
-            @click="openRebuild(active.primitiveEvent.sequenceNumber)"
+            :disabled="busy"
+            v-tooltip="t('remove-from-event')"
+            @click="removeFrom(active.primitiveEvent.sequenceNumber)"
           ></v-btn>
         </div>
         <div class="flex items-center gap-1">
@@ -196,14 +200,6 @@
         <v-alert class="mb-4" variant="tonal" type="warning" density="compact">
           {{ t("_messages.rebuild-warning") }}
         </v-alert>
-        <s-number-input
-          v-model="rebuildState.sequenceNumberFromInclusive"
-          :label="t('remove-events-from-sequence-number')"
-          :min="1"
-          control-variant="hidden"
-          clearable
-          class="mb-2"
-        ></s-number-input>
         <v-autocomplete
           v-model="rebuildState.projectionNames"
           :label="t('reset-projections')"
@@ -524,8 +520,14 @@ const refreshEventTypes = async () => {
 const remove = async () => {
   if (
     !selected.value.length ||
-    !(await confirmationStore.show({ messageKey: "_confirmation.remove" }))
-      .confirmed
+    !(
+      await confirmationStore.show({
+        messageText: t("_confirmation.remove-events", {
+          count: selected.value.length,
+          eventStore: recallStore.name,
+        }),
+      })
+    ).confirmed
   ) {
     return;
   }
@@ -553,6 +555,51 @@ const remove = async () => {
   await refreshEventTypes();
 };
 
+const removeFrom = async (sequenceNumber: number) => {
+  if (
+    !(
+      await confirmationStore.show({
+        messageText: t("_confirmation.remove-events-from", {
+          sequenceNumber,
+          eventStore: recallStore.name,
+        }),
+      })
+    ).confirmed
+  ) {
+    return;
+  }
+
+  busy.value = true;
+
+  try {
+    const { data } = await recallApi.post<EventStoreResponse<number>>(
+      "/events/remove-from",
+      { sequenceNumberFromInclusive: sequenceNumber },
+    );
+
+    if (data.exception) {
+      useSnackbarStore().add({ message: data.exception, type: "error" });
+      return;
+    }
+
+    useSnackbarStore().open(
+      t("_messages.events-removed", { count: data.items[0] ?? 0 }),
+      10000,
+    );
+
+    selected.value = [];
+  } catch {
+    // the failure has already been reported by the api interceptor
+
+    return;
+  } finally {
+    busy.value = false;
+  }
+
+  await refreshEvents();
+  await refreshEventTypes();
+};
+
 const rebuildVisible = ref(false);
 const projectionNames: Ref<string[]> = ref([]);
 
@@ -561,19 +608,17 @@ const projectionTables = computed(
 );
 
 const rebuildState = reactive<Rebuild>({
-  sequenceNumberFromInclusive: undefined,
   projectionNames: [],
   projectionTables: [],
 });
 
 const canRebuild = computed(
   () =>
-    !!rebuildState.sequenceNumberFromInclusive ||
     rebuildState.projectionNames.length > 0 ||
     rebuildState.projectionTables.length > 0,
 );
 
-const openRebuild = async (sequenceNumber?: number) => {
+const openRebuild = async () => {
   busy.value = true;
 
   try {
@@ -592,7 +637,6 @@ const openRebuild = async (sequenceNumber?: number) => {
   }
 
   // A full rebuild is the default: every projection is reset and every projection table is cleared.
-  rebuildState.sequenceNumberFromInclusive = sequenceNumber;
   rebuildState.projectionNames = [...projectionNames.value];
   rebuildState.projectionTables = [...projectionTables.value];
 
@@ -613,11 +657,7 @@ const rebuild = async () => {
   try {
     const { data } = await recallApi.post<EventStoreResponse<RebuildResult>>(
       "/events/rebuild",
-      {
-        ...rebuildState,
-        sequenceNumberFromInclusive:
-          rebuildState.sequenceNumberFromInclusive || undefined,
-      },
+      rebuildState,
     );
 
     if (data.exception) {
@@ -630,7 +670,6 @@ const rebuild = async () => {
     if (result) {
       useSnackbarStore().open(
         t("_messages.rebuild-completed", {
-          eventsRemoved: result.eventsRemoved,
           rowsRemoved: Object.values(result.projectionTableRowsRemoved).reduce(
             (total, count) => total + count,
             0,

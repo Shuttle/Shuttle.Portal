@@ -139,14 +139,11 @@ export type EventSpecification = {
 };
 
 export type Rebuild = {
-  sequenceNumberFromInclusive?: number | null;
   projectionTables: string[];
   projectionNames: string[];
 };
 
 export type RebuildResult = {
-  eventsRemoved: number;
-  idKeysRemoved: number;
   projectionTableRowsRemoved: Record<string, number>;
   projectionsReset: number;
 };
