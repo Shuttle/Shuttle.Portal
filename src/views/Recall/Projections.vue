@@ -328,6 +328,10 @@ const refreshProjections = async () => {
       return;
     }
 
+    if (data.exception) {
+      useSnackbarStore().add({ message: data.exception, type: "error" });
+    }
+
     projections.value = data.items;
   } catch {
     // the failure has already been reported by the api interceptor

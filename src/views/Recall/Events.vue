@@ -468,6 +468,10 @@ const refreshEvents = async () => {
       return;
     }
 
+    if (data.exception) {
+      useSnackbarStore().add({ message: data.exception, type: "error" });
+    }
+
     events.value = data.items;
 
     // Keep the same event open across refreshes, otherwise show the first one.
@@ -626,6 +630,11 @@ const openRebuild = async () => {
       "/projections/search",
       { nameMatch: "" },
     );
+
+    if (data.exception) {
+      useSnackbarStore().add({ message: data.exception, type: "error" });
+      return;
+    }
 
     projectionNames.value = data.items.map((item) => item.name);
   } catch {
