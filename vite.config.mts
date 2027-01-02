@@ -39,6 +39,14 @@ export default defineConfig({
     }),
     tailwindcss(),
   ],
+  build: {
+    rolldownOptions: {
+      checks: {
+        // compiling the Vuetify Sass with a custom `configFile` always dominates the build, so the notice is of no use
+        bundlerTimings: false,
+      },
+    },
+  },
   define: { "process.env": {} },
   resolve: {
     alias: {

@@ -3,4 +3,6 @@
   $reset: false
 );
 
-@use "tailwindcss";
+/* Prepended to every Vuetify stylesheet, so that the Tailwind layers always precede those of Vuetify, whichever loads first.
+   Only the order belongs here; Tailwind itself is loaded once, in base.css. */
+@layer theme, base, components, utilities;
