@@ -25,6 +25,7 @@ const readOnlyDefaults = Object.fromEntries(
     "VCombobox",
     "VDateInput",
     "VNumberInput",
+    "VPasswordInput",
     "VSelect",
     "VSwitch",
     "VTextarea",

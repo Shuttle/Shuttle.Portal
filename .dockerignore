@@ -1,0 +1,14 @@
+# Installed inside the image; the packages on the host are specific to its operating system.
+node_modules
+dist
+
+# Local environment overrides
+.env.local
+.env.*.local
+
+# Not required by the build
+.git
+.claude
+.idea
+.vscode
+*.log

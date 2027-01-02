@@ -10,6 +10,7 @@
     <shuttle-password-field
       v-model="masterPassword"
       :label="t('master-password')"
+      autocomplete="off"
       class="mb-2"
       autofocus
     />

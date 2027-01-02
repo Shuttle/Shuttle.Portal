@@ -12,6 +12,7 @@
       v-if="mode === 'change'"
       v-model="credential"
       :label="t('current-master-password')"
+      autocomplete="off"
       class="mb-2"
     />
     <s-text-field

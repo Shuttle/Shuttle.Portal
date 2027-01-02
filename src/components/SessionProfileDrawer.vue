@@ -36,17 +36,15 @@
               class="mb-2"
               hide-details
             ></s-text-field>
-            <s-text-field
+            <shuttle-password-field
               v-model="passwordState.password"
+              v-model:masked="passwordMasked"
               :label="t('password')"
-              :type="passwordVisible ? 'text' : 'password'"
-              :append-icon="`svg:${passwordVisible ? mdiEyeOutline : mdiEyeOffOutline}`"
               :error-messages="passwordValidation.message('password')"
               autocomplete="new-password"
               class="mb-2"
-              @click:append="passwordVisible = !passwordVisible"
               @keyup.enter="changePassword"
-            ></s-text-field>
+            ></shuttle-password-field>
             <div class="flex justify-end">
               <v-btn
                 color="primary"
@@ -116,12 +114,7 @@
 import { computed, reactive, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { required } from "@vuelidate/validators";
-import {
-  mdiAccountCircleOutline,
-  mdiClose,
-  mdiEyeOffOutline,
-  mdiEyeOutline,
-} from "@mdi/js";
+import { mdiAccountCircleOutline, mdiClose } from "@mdi/js";
 import { accessApi } from "@/api";
 import { useSnackbarStore } from "@/stores/snackbar";
 import { useDrawerStore } from "@/stores/drawer";
@@ -129,6 +122,7 @@ import { useSessionStore } from "@/stores/session";
 import { useValidation } from "@/composables/useValidation";
 import type { ChangePassword } from "@/portal";
 import AuthenticatorSettings from "@/components/AuthenticatorSettings.vue";
+import ShuttlePasswordField from "@/components/ShuttlePasswordField.vue";
 
 const { t } = useI18n({ useScope: "global" });
 
@@ -137,7 +131,7 @@ const sessionStore = useSessionStore();
 
 const section: Ref<string> = ref("password");
 
-const passwordVisible: Ref<boolean> = ref(false);
+const passwordMasked: Ref<boolean> = ref(true);
 const passwordBusy: Ref<boolean> = ref(false);
 const passwordState = reactive({
   identityName: sessionStore.identityName ?? "",
@@ -221,7 +215,7 @@ watch(
       section.value = "password";
       passwordState.identityName = sessionStore.identityName ?? "";
       passwordState.password = "";
-      passwordVisible.value = false;
+      passwordMasked.value = true;
     }
   },
 );

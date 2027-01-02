@@ -14,19 +14,13 @@
       readonly
     >
     </s-text-field>
-    <s-text-field
+    <shuttle-password-field
       :prepend-icon="`svg:${mdiKey}`"
       v-model="state.password"
       :label="$t('password')"
-      :icon-end="getPasswordIcon()"
-      icon-end-clickable
-      :append-icon="`svg:${getPasswordIcon()}`"
-      @click:append="togglePasswordIcon"
-      :type="getPasswordType()"
-      autocomplete="current-password"
+      autocomplete="new-password"
       :error-messages="validation.message('password')"
-    >
-    </s-text-field>
+    />
     <div class="flex justify-end mt-4">
       <s-btn-alert type="submit" :disabled="busy" :validation="validation">{{
         $t("change")
@@ -36,14 +30,10 @@
 </template>
 
 <script setup lang="ts">
-import {
-  mdiAccountOutline,
-  mdiEyeOutline,
-  mdiEyeOffOutline,
-  mdiKey,
-} from "@mdi/js";
+import { mdiAccountOutline, mdiKey } from "@mdi/js";
 import { computed, onMounted, reactive, ref, type Reactive } from "vue";
 import { required } from "@vuelidate/validators";
+import ShuttlePasswordField from "@/components/ShuttlePasswordField.vue";
 import { useValidation } from "@/composables/useValidation";
 import { useSnackbarStore } from "@/stores/snackbar";
 import { useSessionStore } from "@/stores/session";
@@ -95,20 +85,6 @@ const rules = computed(() => {
 });
 
 const validation = useValidation(rules, state);
-
-const passwordVisible: Ref<boolean> = ref(false);
-
-const getPasswordIcon = (): string => {
-  return passwordVisible.value ? mdiEyeOutline : mdiEyeOffOutline;
-};
-
-const getPasswordType = (): string => {
-  return passwordVisible.value ? "text" : "password";
-};
-
-const togglePasswordIcon = () => {
-  passwordVisible.value = !passwordVisible.value;
-};
 
 const change = async () => {
   const sessionStore = useSessionStore();
